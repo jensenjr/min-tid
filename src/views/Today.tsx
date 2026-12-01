@@ -259,19 +259,32 @@ export default function Today(p: TodayProps) {
               </div>
             )}
             {layout.secondaryOk && (
-              <button
-                onClick={() => actions.enligtSchema(today)}
-                disabled={p.locked}
-                className="pc-press mt-6 inline-flex items-center gap-2 rounded-full border border-pc-line bg-pc-surface px-4 py-2.5 text-[13px] font-bold text-pc-ink disabled:opacity-50"
-              >
-                <span className="text-green-600">
+              <div className="mt-6 flex flex-col items-center gap-2">
+                <button
+                  onClick={() => actions.forgotCheckIn(today)}
+                  disabled={p.locked}
+                  className="pc-press inline-flex items-center gap-2 rounded-full border border-pc-line bg-pc-surface px-4 py-2.5 text-[13px] font-bold text-pc-ink disabled:opacity-50"
+                >
                   <Ico name="check" />
-                </span>
-                Inga avvikelser – enligt schema
-                <span className="text-pc-muted font-semibold tabular-nums">
-                  {cfg.startTime}–{cfg.endTime}
-                </span>
-              </button>
+                  Glömde checka in – checka ut nu
+                  <span className="text-pc-muted font-semibold tabular-nums">
+                    från {cfg.startTime}
+                  </span>
+                </button>
+                <button
+                  onClick={() => actions.enligtSchema(today)}
+                  disabled={p.locked}
+                  className="pc-press inline-flex items-center gap-2 rounded-full border border-pc-line bg-pc-surface px-4 py-2.5 text-[13px] font-bold text-pc-ink disabled:opacity-50"
+                >
+                  <span className="text-green-600">
+                    <Ico name="check" />
+                  </span>
+                  Inga avvikelser – enligt schema
+                  <span className="text-pc-muted font-semibold tabular-nums">
+                    {cfg.startTime}–{cfg.endTime}
+                  </span>
+                </button>
+              </div>
             )}
             {layout.okDone && (
               <div className="mt-6 inline-flex items-center gap-3 rounded-full bg-green-50 border border-green-200 px-4 py-2.5 text-[13px] font-bold text-green-700">

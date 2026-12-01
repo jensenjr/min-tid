@@ -13,6 +13,10 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.7.0] — 2026-12-01
+
+- **Glömde checka in.** På Idag, när du inte checkat in och dagen är en schemadag utan något registrerat, finns en liten knapp **Glömde checka in – checka ut nu (från 08:00)**. Den skapar ett pass från schemats starttid till nu, så du slipper öppna Justera dag när du bara ska gå. Lunch- och rastreglerna gäller som vanligt. Knappen är avstängd i en låst månad, och är passet kortare än 5 minuter säger appen att det är för tidigt.
+
 ## [1.6.1] — 2026-12-01
 
 - Intern uppstädning av Flexibel starttid (ingen ändring i beteende eller text): incheckning via knapp och URL-åtgärd delar nu en funktion för att checka in, notera och visa toast, och tid-/datumtolkningen återanvänder `parseHm`, `isYmd` och `hmLocal`.
@@ -453,6 +457,7 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
 [Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.6.0...HEAD
+[1.7.0]: https://github.com/jensenjr/min-tid/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/jensenjr/min-tid/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/jensenjr/min-tid/compare/v1.5.10...v1.6.0
 [1.5.10]: https://github.com/jensenjr/min-tid/compare/v1.5.0...v1.5.10

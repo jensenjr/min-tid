@@ -67,6 +67,7 @@ import {
   legacyScheduleOf,
   getEffectiveDayConfig,
 } from "../lib/schedule";
+import { sessionFromScheduleStart } from "../lib/forgotIn";
 import { ymdLocal, todayLocal as todayStr, getWeekMonday, isYmd } from "../lib/dates";
 import {
   evaluateDay,
@@ -1083,6 +1084,19 @@ export default function PunchClock() {
       anchorTracking(date);
       setConfirmedDays(r.confirmedDays);
       showToast("Bekräftad enligt schema");
+    },
+    forgotCheckIn(date) {
+      if (blockIfLocked(date)) return;
+      const cfg = getEffectiveDayConfig(date, schedules, scheduleExceptions);
+      const s = sessionFromScheduleStart(date, cfg.startTime, now(), crypto.randomUUID());
+      if (!s) {
+        showToast("Det är för tidigt – schemat har nyss börjat.");
+        return;
+      }
+      addSessions([s]);
+      showToast(
+        `Utcheckad ${fmtTime(s.checkOut ?? now())} (start ${fmtTime(s.checkIn)} enligt schema)`,
+      );
     },
     undoSchema(date) {
       if (blockIfLocked(date)) return;

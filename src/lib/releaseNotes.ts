@@ -13,6 +13,13 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-01",
+    notes: [
+      "Glömde checka in? Tryck på Glömde checka in – checka ut nu på Idag. Passet räknas från schemats start till nu.",
+    ],
+  },
+  {
     version: "1.6.1",
     date: "2026-12-01",
     notes: ["Uppstädning under huven av Flexibel starttid. Inget ändras för dig."],
