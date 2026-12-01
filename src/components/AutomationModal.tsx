@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { APP_NAME } from "../lib/brand";
 import { renderSVG } from "uqr";
 import { actionUrl, type PunchAction } from "../lib/actions";
+import { Ico, type IconName } from "./icons";
 
 // "Automatisering" — everything needed to punch the clock without opening
 // the app: printable QR codes, iOS Shortcuts recipes for WiFi and NFC, and
@@ -23,7 +24,7 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
       setQrAction("in");
       setCopied(null);
     }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
 
@@ -48,8 +49,8 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
       </div>`;
     w.document
       .write(`<!DOCTYPE html><html><head><title>${APP_NAME} – QR-skyltar</title></head><body>
-      ${sign("✅ Checka in", "in")}
-      ${sign("🏁 Checka ut", "out")}
+      ${sign("Checka in", "in")}
+      ${sign("Checka ut", "out")}
     </body></html>`);
     w.document.close();
     w.focus();
@@ -65,7 +66,7 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-5 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-5 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -83,7 +84,7 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
         </div>
 
         {/* ── QR codes ── */}
-        <Section title="QR-koder" emoji="📷">
+        <Section title="QR-koder" icon="qr">
           <p className="text-[13px] text-pc-muted mb-3">
             Skriv ut och sätt vid entrén. Skanna med mobilkameran så stämplas du in eller ut.
           </p>
@@ -106,14 +107,14 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
           />
           <div className="grid grid-cols-2 gap-3">
             <SecondaryBtn onClick={() => copy("qr", qrUrl)}>
-              {copied === "qr" ? "✓ Kopierad" : "Kopiera länk"}
+              {copied === "qr" ? "Kopierad" : "Kopiera länk"}
             </SecondaryBtn>
             <SecondaryBtn onClick={printSigns}>Skriv ut skyltar</SecondaryBtn>
           </div>
         </Section>
 
         {/* ── WiFi automation ── */}
-        <Section title="Automatiskt via WiFi" emoji="📶">
+        <Section title="Automatiskt via WiFi" icon="wifi">
           <p className="text-[13px] text-pc-muted mb-3">
             iPhone kan stämpla in dig automatiskt när du kommer till jobbet, via en personlig
             automation i appen <b>Genvägar</b>:
@@ -147,7 +148,7 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
         </Section>
 
         {/* ── NFC ── */}
-        <Section title="NFC-tagg" emoji="🏷️">
+        <Section title="NFC-tagg" icon="nfc">
           <p className="text-[13px] text-pc-muted mb-3">
             Klistra en billig NFC-tagg på skrivbordet och tryck mobilen mot den för att stämpla.
             Skapas också i <b>Genvägar</b>:
@@ -170,7 +171,7 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
         </Section>
 
         {/* ── Install as app ── */}
-        <Section title="Installera som app" emoji="📱">
+        <Section title="Installera som app" icon="mobile">
           <p className="text-[13px] text-pc-muted mb-1">
             Lägg appen på hemskärmen så öppnas den i helskärm som en riktig app, med egna
             snabbåtgärder för in-/utcheckning:
@@ -206,17 +207,19 @@ export default function AutomationModal({ open, onClose }: { open: boolean; onCl
 
 function Section({
   title,
-  emoji,
+  icon,
   children,
 }: {
   title: string;
-  emoji: string;
+  icon: IconName;
   children: React.ReactNode;
 }) {
   return (
-    <div className="bg-(--pc-apricot) border border-(--pc-line) rounded-[20px] p-4 mb-3">
+    <div className="bg-(--pc-apricot) border border-(--pc-line) rounded-[16px] p-4 mb-3">
       <div className="text-[13px] font-extrabold text-pc-ink mb-2">
-        <span className="mr-1.5">{emoji}</span>
+        <span className="mr-1.5 text-pc-orange-deep">
+          <Ico name={icon} />
+        </span>
         {title}
       </div>
       {children}
@@ -264,7 +267,7 @@ function CopyRow({
       <span
         className={`shrink-0 text-[11px] font-extrabold ${copied === k ? "text-green-600" : "text-pc-orange"}`}
       >
-        {copied === k ? "✓ Kopierad" : "Kopiera"}
+        {copied === k ? "Kopierad" : "Kopiera"}
       </span>
     </button>
   );

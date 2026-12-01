@@ -5,157 +5,64 @@ import { SOURCE_META } from "../lib/actions";
 import { fmtMin } from "../lib/schedule";
 import { fmtDur, fmtTime } from "../lib/format";
 import type { Session } from "../lib/types";
+import {
+  IconAdjustments as TablerAdjustments,
+  IconCalendar as TablerCalendar,
+  IconChevronRight as TablerChevronRight,
+  IconClock as TablerClock,
+  IconFileText as TablerFileText,
+  IconLayoutGrid as TablerLayoutGrid,
+  IconTrash as TablerTrash,
+} from "@tabler/icons-react";
+import { Ico } from "./icons";
 
 // ─── Icons ────────────────────────────────────────────────────
+// Thin wrappers over Tabler Icons (see icons.tsx) under the names the views already use.
 type IconProps = { className?: string };
 
-function Svg({
-  className = "w-4 h-4",
-  strokeWidth = 2.2,
-  children,
-}: IconProps & { strokeWidth?: number; children: ReactNode }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
+export function IconEdit({ className = "w-4 h-4" }: IconProps) {
+  return <Ico name="pencil" className={className} />;
+}
+export function IconTrash({ className = "w-4 h-4" }: IconProps) {
+  return <TablerTrash className={className} stroke={1.75} aria-hidden />;
+}
+export function IconLock({ className = "w-4 h-4" }: IconProps) {
+  return <Ico name="lock" className={className} />;
+}
+export function IconCheck({ className = "w-4 h-4" }: IconProps) {
+  return <Ico name="check" className={className} stroke={2.25} />;
+}
+export function IconChevron({ className = "w-4 h-4" }: IconProps) {
+  return <TablerChevronRight className={className} stroke={1.75} aria-hidden />;
+}
+export function IconCalendarX({ className = "w-5 h-5" }: IconProps) {
+  return <Ico name="calendarX" className={className} />;
+}
+export function IconSliders({ className = "w-5 h-5" }: IconProps) {
+  return <TablerAdjustments className={className} stroke={1.75} aria-hidden />;
 }
 
-export function IconEdit(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-    </Svg>
-  );
-}
-
-export function IconTrash(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6M14 11v6" />
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-    </Svg>
-  );
-}
-
-export function IconLock(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <rect x="4" y="11" width="16" height="10" rx="2" />
-      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-    </Svg>
-  );
-}
-
-export function IconCheck(p: IconProps) {
-  return (
-    <Svg {...p} strokeWidth={3}>
-      <polyline points="20 6 9 17 4 12" />
-    </Svg>
-  );
-}
-
-export function IconChevron(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <polyline points="9 18 15 12 9 6" />
-    </Svg>
-  );
-}
-
-export function IconCalendarX(p: IconProps) {
-  return (
-    <Svg {...p} className={p.className ?? "w-5 h-5"}>
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-      <line x1="10" y1="14" x2="14" y2="18" />
-      <line x1="14" y1="14" x2="10" y2="18" />
-    </Svg>
-  );
-}
-
-export function IconSliders(p: IconProps) {
-  return (
-    <Svg {...p} className={p.className ?? "w-5 h-5"}>
-      <line x1="4" y1="21" x2="4" y2="14" />
-      <line x1="4" y1="10" x2="4" y2="3" />
-      <line x1="12" y1="21" x2="12" y2="12" />
-      <line x1="12" y1="8" x2="12" y2="3" />
-      <line x1="20" y1="21" x2="20" y2="16" />
-      <line x1="20" y1="12" x2="20" y2="3" />
-      <line x1="1" y1="14" x2="7" y2="14" />
-      <line x1="9" y1="8" x2="15" y2="8" />
-      <line x1="17" y1="16" x2="23" y2="16" />
-    </Svg>
-  );
-}
-
-// Bottom-nav icons
 const NAV_ICONS = {
-  today: (
-    <Svg className="w-6 h-6" strokeWidth={2}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </Svg>
-  ),
-  calendar: (
-    <Svg className="w-6 h-6" strokeWidth={2}>
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </Svg>
-  ),
-  report: (
-    <Svg className="w-6 h-6" strokeWidth={2}>
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <line x1="8" y1="13" x2="16" y2="13" />
-      <line x1="8" y1="17" x2="13" y2="17" />
-    </Svg>
-  ),
-  more: (
-    <Svg className="w-6 h-6" strokeWidth={2}>
-      <circle cx="5" cy="12" r="1.2" fill="currentColor" />
-      <circle cx="12" cy="12" r="1.2" fill="currentColor" />
-      <circle cx="19" cy="12" r="1.2" fill="currentColor" />
-    </Svg>
-  ),
+  today: TablerClock,
+  calendar: TablerCalendar,
+  report: TablerFileText,
+  more: TablerLayoutGrid,
 };
 
 export function NavIcon({ name }: { name: keyof typeof NAV_ICONS }) {
-  return NAV_ICONS[name];
+  const C = NAV_ICONS[name];
+  return <C className="w-6 h-6" stroke={1.75} aria-hidden />;
 }
 
 // ─── Layout bits ──────────────────────────────────────────────
 export function Label({ children }: { children: ReactNode }) {
-  return (
-    <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-      {children}
-    </div>
-  );
+  return <div className="text-[12px] font-semibold text-pc-muted mb-2">{children}</div>;
 }
 
 /** White rounded card used throughout the views. */
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <section
-      className={`bg-pc-surface rounded-[24px] p-5 mb-3 shadow-[0_2px_12px_rgba(81,43,43,0.04)] border border-pc-line ${className}`}
-    >
+    <section className={`bg-pc-surface rounded-[16px] p-5 mb-3 border border-pc-line ${className}`}>
       {children}
     </section>
   );
@@ -188,7 +95,7 @@ export function Sheet({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-5 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-5 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           maxHeight: "92dvh",
@@ -257,7 +164,7 @@ export function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="pc-press w-full py-4 rounded-[18px] bg-pc-orange text-white font-bold text-[15px] shadow-[0_8px_20px_-8px_rgb(var(--pc-orange-rgb)/0.6)] disabled:opacity-50"
+      className="pc-press w-full py-4 rounded-[14px] bg-pc-orange text-white font-bold text-[15px] disabled:opacity-50"
     >
       {children}
     </button>
@@ -288,10 +195,8 @@ export function SecondaryButton({
 // ─── Stats ────────────────────────────────────────────────────
 export function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="bg-pc-apricot rounded-2xl px-4 py-3 min-w-0">
-      <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-1">
-        {label}
-      </div>
+    <div className="min-w-0">
+      <div className="text-[12px] font-semibold text-pc-muted mb-1">{label}</div>
       <div
         className={`text-[22px] font-extrabold tabular-nums tracking-tight ${accent ? "text-pc-orange-deep" : "text-pc-ink"}`}
       >
@@ -305,10 +210,8 @@ export function FlexSubStat({ label, minutes }: { label: string; minutes: number
   const color = minutes > 0 ? "text-green-600" : minutes < 0 ? "text-red-500" : "text-pc-muted";
   const sign = minutes >= 0 ? "+" : "−";
   return (
-    <div className="bg-pc-apricot rounded-2xl px-2.5 py-3 min-w-0">
-      <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-1 truncate">
-        {label}
-      </div>
+    <div className="min-w-0">
+      <div className="text-[12px] font-semibold text-pc-muted mb-1 truncate">{label}</div>
       <div
         className={`text-[14px] font-extrabold tabular-nums tracking-tight whitespace-nowrap ${color}`}
       >
@@ -344,10 +247,14 @@ export function SessionRow({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           <span className="text-[14px] font-bold text-pc-ink">Pass {index + 1}</span>
-          {session.manual && <span className="text-[11px] text-pc-muted">✏️</span>}
+          {session.manual && (
+            <span className="text-[12px] text-pc-muted" title="Manuellt inlagt">
+              <Ico name="pencil" />
+            </span>
+          )}
           {session.source && (
             <span className="text-[11px] text-pc-muted" title={SOURCE_META[session.source].label}>
-              {SOURCE_META[session.source].emoji}
+              <Ico name={SOURCE_META[session.source].icon} />
             </span>
           )}
         </div>
@@ -415,7 +322,7 @@ export function MonthPicker({
   const pill = (active: boolean) =>
     `pc-press px-2 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
       active
-        ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+        ? "bg-pc-orange text-white border-pc-orange"
         : "bg-pc-surface border-pc-line text-pc-ink"
     }`;
 

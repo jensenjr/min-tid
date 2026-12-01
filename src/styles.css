@@ -80,12 +80,13 @@
   --color-pc-bg: var(--pc-bg);
   --color-pc-surface: var(--pc-surface);
   --color-pc-solid: var(--pc-solid);
-  /* Inter is bundled (@fontsource-variable/inter, imported in main.tsx) and served
-   * from our own origin: no request to Google Fonts, which would hand every user's
-   * IP address to Google. */
+  /* Familjen Grotesk is bundled (@fontsource-variable/familjen-grotesk, imported in
+   * main.tsx) and served from our own origin: no request to Google Fonts, which would
+   * hand every user's IP address to Google. Its digits are tabular by default, so
+   * times and balances never jump sideways. Weights 400–700 (heavier classes use 700). */
   --font-display:
-    "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui,
-    sans-serif;
+    "Familjen Grotesk Variable", "Familjen Grotesk", -apple-system, BlinkMacSystemFont,
+    "SF Pro Display", system-ui, sans-serif;
 }
 
 :root {

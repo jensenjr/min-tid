@@ -10,9 +10,11 @@ import {
   getAbsencesForDate,
   sessionsOn,
 } from "../lib/days";
-import { fmtDateLabel, monthTitle } from "../lib/format";
+import { fmtDateLabel, monthTitle, weekLabel } from "../lib/format";
+import { holidayOn, isRedDay } from "../lib/holidays";
 import { getEffectiveDayConfig } from "../lib/schedule";
 import type { DayActions } from "../views/types";
+import { Ico } from "./icons";
 
 /**
  * A day from the calendar: what was registered, what it counted as, and — under
@@ -53,14 +55,26 @@ export default function DaySheet({
 
   const worked = ev.status !== "off" || ev.workedMin > 0;
 
+  const holiday = holidayOn(date);
   return (
     <Sheet open onClose={onClose}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="font-extrabold text-[20px] tracking-tight capitalize leading-tight">
+          <div
+            className={`font-extrabold text-[20px] tracking-tight capitalize leading-tight ${isRedDay(date) ? "text-red-600" : ""}`}
+          >
             {fmtDateLabel(date)}
           </div>
           <div className="text-[12px] text-pc-muted font-medium mt-1">
+            <span className="capitalize">{weekLabel(date, true)}</span>
+            {holiday && (
+              <span className={holiday.red ? "text-red-600 font-semibold" : ""}>
+                {" "}
+                · {holiday.name}
+              </span>
+            )}
+          </div>
+          <div className="text-[12px] text-pc-muted font-medium">
             {scheduled
               ? `Schema ${cfg.startTime}–${cfg.endTime} · ${fmtDuration(ev.normMin)} netto`
               : "Ledig dag enligt schema"}
@@ -117,7 +131,9 @@ export default function DaySheet({
           return (
             <div key={a.id} className="flex items-center gap-2">
               <div className="flex-1 min-w-0 bg-pc-peach text-pc-orange-deep rounded-[12px] px-3 py-2 flex items-center gap-2">
-                <span className="text-[16px] leading-none shrink-0">{meta.emoji}</span>
+                <span className="text-[16px] leading-none shrink-0">
+                  <Ico name={meta.icon} />
+                </span>
                 <div className="min-w-0">
                   <div className="font-bold text-[13px] leading-tight">{meta.label}</div>
                   <div className="text-[11px] opacity-75 font-medium">
@@ -133,7 +149,7 @@ export default function DaySheet({
                   className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl text-pc-muted hover:text-red-500 hover:bg-red-50 transition-colors text-[13px] font-bold"
                   aria-label="Ta bort frånvaro"
                 >
-                  ✕
+                  <Ico name="x" className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -155,7 +171,7 @@ export default function DaySheet({
                 className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl text-pc-muted hover:text-red-500 hover:bg-red-50 transition-colors text-[13px] font-bold"
                 aria-label="Ta bort justering"
               >
-                ✕
+                <Ico name="x" className="w-4 h-4" />
               </button>
             )}
           </div>

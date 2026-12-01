@@ -122,6 +122,8 @@ import {
   shouldSync,
   storageKeyFor,
 } from "../lib/demo";
+import { Ico } from "./icons";
+import { CALENDAR_UNDER_TODAY_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 
 // ─── Constants ────────────────────────────────────────────────
 const SHORT_SESSION_THRESHOLD_MS = 60 * 1000;
@@ -413,7 +415,7 @@ export default function PunchClock() {
     const t = setInterval(() => {
       setTick((x) => x + 1);
 
-      // 🔔 NOTIFICATION HOOK — fires every 10 s.
+      // NOTIFICATION HOOK — fires every 10 s.
       // To add smart start/stop reminders, check here:
       //   const key  = dayKeyOf(new Date());
       //   const cfg  = schedule[key];           // has cfg.startTime / cfg.endTime
@@ -702,7 +704,7 @@ export default function PunchClock() {
     auditLog,
     syncToken,
     demo,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
+  ]);
 
   // Pull when the app opens with a token, and whenever it comes back to the
   // foreground or regains network — that is when the other device's changes land.
@@ -748,11 +750,56 @@ export default function PunchClock() {
   const resolvedMode: ReportingMode = reportingMode ?? resolveReportingMode({ sessions });
   const todayCfg = getEffectiveDayConfig(todayDate, schedules, scheduleExceptions);
 
-  // Keep the scroll position of one tab from leaking into the next.
+  // Large phones and desktop show the calendar under Idag (one scroll); the Kalender tab
+  // then scrolls to it instead of switching view (hooks/useMediaQuery.ts).
+  const calendarUnderToday = useMediaQuery(CALENDAR_UNDER_TODAY_QUERY);
+  const calRef = useRef<HTMLElement | null>(null);
+  const [calInView, setCalInView] = useState(false);
+  const [navTick, setNavTick] = useState(0);
+  const prevViewRef = useRef<View>(view);
+  const shownView: View = calendarUnderToday && view === "calendar" ? "today" : view;
+
+  // Keep the scroll position of one tab from leaking into the next. With the calendar under
+  // Idag, Idag and Kalender are two anchors on one page: scroll smoothly between them.
   const mainRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    mainRef.current?.scrollTo(0, 0);
-  }, [view]);
+    const prev = prevViewRef.current;
+    prevViewRef.current = view;
+    const samePage =
+      calendarUnderToday &&
+      (prev === "today" || prev === "calendar") &&
+      (view === "today" || view === "calendar");
+    const behavior: ScrollBehavior = samePage ? "smooth" : "auto";
+    if (calendarUnderToday && view === "calendar") {
+      calRef.current?.scrollIntoView({ block: "start", behavior });
+    } else {
+      mainRef.current?.scrollTo({ top: 0, behavior });
+    }
+  }, [view, navTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which of Idag / Kalender the nav highlights while the two share a page.
+  useEffect(() => {
+    const el = calRef.current;
+    const root = mainRef.current;
+    if (!calendarUnderToday || shownView !== "today" || !el || !root) {
+      setCalInView(false);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setCalInView(e.isIntersecting), {
+      root,
+      rootMargin: "0px 0px -55% 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [calendarUnderToday, shownView]);
+  const activeNav: View =
+    calendarUnderToday && shownView === "today" ? (calInView ? "calendar" : "today") : view;
+
+  function goTo(key: View) {
+    setFocusExpenses(false);
+    setView(key);
+    setNavTick((n) => n + 1);
+  }
 
   function handlePunch() {
     if (isIn && activeSession) {
@@ -810,7 +857,7 @@ export default function PunchClock() {
       }
       rememberAction("in");
       doCheckIn(a.source);
-      showToast(`${meta.emoji} Incheckad ${fmtTime(now())} via ${meta.label}`);
+      showToast(`Incheckad ${fmtTime(now())} via ${meta.label}`);
     } else {
       if (!activeSession) {
         showToast("Du är inte incheckad");
@@ -831,7 +878,7 @@ export default function PunchClock() {
       }
       rememberAction("out");
       doCheckOut();
-      showToast(`${meta.emoji} Utcheckad ${fmtTime(now())} via ${meta.label}`);
+      showToast(`Utcheckad ${fmtTime(now())} via ${meta.label}`);
     }
   }
 
@@ -992,7 +1039,7 @@ export default function PunchClock() {
       if (!r.ok) return;
       anchorTracking(date);
       setConfirmedDays(r.confirmedDays);
-      showToast("Enligt schema ✓");
+      showToast("Bekräftad enligt schema");
     },
     undoSchema(date) {
       if (blockIfLocked(date)) return;
@@ -1060,9 +1107,9 @@ export default function PunchClock() {
       const dagar = (k: number) => `${k} ${k === 1 ? "dag" : "dagar"}`;
       const what =
         status.kind === "ok"
-          ? "✓ OK"
+          ? "OK"
           : status.kind === "absence"
-            ? `${ABSENCE_META[status.category].emoji} ${ABSENCE_META[status.category].label}`
+            ? ABSENCE_META[status.category].label
             : "Status borttagen";
       const notes: string[] = [];
       // Days off inside an absence period are part of it, so only "OK" reports them.
@@ -1080,6 +1127,7 @@ export default function PunchClock() {
     reviewMonth(month) {
       setCalendarOpen((prev) => ({ month, n: (prev?.n ?? 0) + 1 }));
       setView("calendar");
+      setNavTick((n) => n + 1);
     },
   };
 
@@ -1383,7 +1431,7 @@ export default function PunchClock() {
   const moreSlots: MoreSlots = {
     excelImport: (
       <MoreRow
-        icon="📥"
+        icon={<Ico name="download" />}
         title="Importera från Excel"
         subtitle="Hämta mallen och läs in din historik"
         onClick={() =>
@@ -1395,7 +1443,7 @@ export default function PunchClock() {
     ),
     vacation: (
       <MoreRow
-        icon="🌴"
+        icon={<Ico name="plane" />}
         title="Semester"
         subtitle={vacationLine(vacationBalance(vacationState, todayDate))}
         onClick={() => setVacationSheet(true)}
@@ -1412,7 +1460,7 @@ export default function PunchClock() {
       <button
         type="button"
         onClick={() => void downloadReportXlsx(p.start, p.end)}
-        className="pc-press w-full py-4 rounded-[18px] bg-pc-surface border border-pc-line text-pc-ink font-bold text-[15px]"
+        className="pc-press w-full py-4 rounded-[14px] bg-pc-surface border border-pc-line text-pc-ink font-bold text-[15px]"
       >
         Exportera Excel
       </button>
@@ -1435,7 +1483,7 @@ export default function PunchClock() {
     <>
       {confirmAction && (
         <ScheduleBanner
-          emoji="🤔"
+          icon="info"
           text={`Idag är du ledig enligt schemat. Vill du checka in ändå (via ${SOURCE_META[confirmAction.source].label})?`}
           primary={{
             label: "Checka in",
@@ -1450,7 +1498,7 @@ export default function PunchClock() {
       )}
       {!confirmAction && showStartBanner && (
         <ScheduleBanner
-          emoji="⏰"
+          icon="alarm"
           text={`Enligt schemat började du ${todayCfg.startTime}. Checka in?`}
           primary={{ label: "Checka in nu", onClick: () => doCheckIn() }}
           secondary={{
@@ -1463,7 +1511,7 @@ export default function PunchClock() {
       )}
       {!confirmAction && showEndBanner && (
         <ScheduleBanner
-          emoji="🏁"
+          icon="flag"
           text={`Din arbetsdag slutade ${todayCfg.endTime}. Dags att checka ut?`}
           primary={{ label: "Checka ut", onClick: handlePunch }}
           onDismiss={() => dismissBanner("end")}
@@ -1524,7 +1572,7 @@ export default function PunchClock() {
       <div className="h-full flex">
         <aside className="hidden md:flex shrink-0 w-56 lg:w-64 h-full flex-col border-r border-pc-line bg-pc-surface px-3 pt-6 pb-4">
           <div className="flex items-center gap-3 px-2 mb-8">
-            <div className="w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center shadow-[0_4px_14px_rgb(var(--pc-orange-rgb)/0.35)]">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center">
               <ClockGlyph />
             </div>
             <div className="min-w-0">
@@ -1538,11 +1586,8 @@ export default function PunchClock() {
             {NAV.map((n) => (
               <SideNavItem
                 key={n.key}
-                active={view === n.key}
-                onClick={() => {
-                  setFocusExpenses(false);
-                  setView(n.key);
-                }}
+                active={activeNav === n.key}
+                onClick={() => goTo(n.key)}
                 label={n.label}
                 icon={n.icon}
               />
@@ -1561,11 +1606,11 @@ export default function PunchClock() {
           {/* Header */}
           <header className="shrink-0 px-5 md:px-0 pt-6 pb-4 flex items-center justify-between gap-3 w-full md:w-[calc(100%-4rem)] md:max-w-3xl lg:max-w-5xl md:mx-auto">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="md:hidden w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center shadow-[0_4px_14px_rgb(var(--pc-orange-rgb)/0.35)]">
+              <div className="md:hidden w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center">
                 <ClockGlyph />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-pc-muted truncate">
+                <div className="text-[12px] font-semibold text-pc-muted truncate">
                   Tidrapport{department ? ` · ${department}` : ""}
                 </div>
                 <div className="text-[17px] font-bold leading-tight text-pc-ink truncate">
@@ -1609,7 +1654,7 @@ export default function PunchClock() {
 
           <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto px-5 md:px-8">
             <div className="w-full md:max-w-3xl lg:max-w-5xl mx-auto">
-              {view === "today" && (
+              {shownView === "today" && (
                 <Today
                   mode={resolvedMode}
                   today={todayDate}
@@ -1646,7 +1691,24 @@ export default function PunchClock() {
                 />
               )}
 
-              {view === "calendar" && (
+              {shownView === "today" && calendarUnderToday && (
+                <section
+                  ref={calRef}
+                  id="kalender"
+                  aria-label="Kalender"
+                  className="scroll-mt-2 mt-8 pt-6 border-t border-pc-line"
+                >
+                  <Calendar
+                    key={calendarOpen?.n ?? 0}
+                    ctx={flexCtx}
+                    actions={actions}
+                    initialMonth={calendarOpen?.month}
+                    initialSelect={!!calendarOpen}
+                  />
+                </section>
+              )}
+
+              {shownView === "calendar" && (
                 <Calendar
                   key={calendarOpen?.n ?? 0}
                   ctx={flexCtx}
@@ -1709,11 +1771,8 @@ export default function PunchClock() {
               {NAV.map((n) => (
                 <NavItem
                   key={n.key}
-                  active={view === n.key}
-                  onClick={() => {
-                    setFocusExpenses(false);
-                    setView(n.key);
-                  }}
+                  active={activeNav === n.key}
+                  onClick={() => goTo(n.key)}
                   label={n.label}
                   icon={n.icon}
                 />
@@ -2009,15 +2068,17 @@ function SyncErrorBanner({
   return (
     <div
       role="alert"
-      className="rounded-[18px] px-4 py-3 pc-pop"
+      className="rounded-[14px] px-4 py-3 pc-pop"
       style={{
         background: "var(--pc-danger-bg)",
         border: "1.5px solid var(--pc-danger-line)",
-        boxShadow: "0 4px 16px rgba(220,38,38,0.10)",
+        boxShadow: "none",
       }}
     >
       <div className="flex items-start gap-3">
-        <span className="text-[18px] leading-none mt-0.5 shrink-0">⚠️</span>
+        <span className="text-[18px] leading-none mt-0.5 shrink-0 text-red-600">
+          <Ico name="alert" />
+        </span>
         <div className="flex-1 min-w-0">
           <div
             className="text-[13px] font-extrabold leading-tight"
@@ -2079,7 +2140,7 @@ function ShortSessionWarning({
       onClick={onCancel}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -2117,7 +2178,7 @@ function ShortSessionWarning({
           </button>
           <button
             onClick={onStop}
-            className="pc-press py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px] shadow-[0_8px_20px_-8px_rgb(var(--pc-orange-rgb)/0.6)]"
+            className="pc-press py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px]"
           >
             Stoppa klockan
           </button>

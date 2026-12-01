@@ -13,6 +13,15 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.5.0",
+    date: "2026-12-01",
+    notes: [
+      "Nytt utseende: riktiga ikoner i stället för emoji, typsnittet Familjen Grotesk och lugnare lådor.",
+      "Kalendern visar röda dagar och veckonummer.",
+      "På dator och stora telefoner ligger kalendern under Idag.",
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-11-19",
     notes: [

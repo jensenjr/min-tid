@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Sheet } from "./ui";
+import { Ico } from "./icons";
 
 export type SyncStatus = "idle" | "syncing" | "pulling" | "ok" | "error";
 
@@ -69,7 +70,9 @@ export default function SyncSecuritySheet({
           className="w-full px-4 py-3 flex items-center gap-2 text-left"
           aria-expanded={explain}
         >
-          <span className="text-[16px]">🔒</span>
+          <span className="text-[16px] text-green-600">
+            <Ico name="lock" />
+          </span>
           <span className="flex-1 text-[13px] font-extrabold" style={{ color: "var(--pc-ok)" }}>
             Krypterad på enheten · AES-256
           </span>
@@ -108,11 +111,15 @@ export default function SyncSecuritySheet({
         <div className="bg-pc-apricot border border-pc-line rounded-[16px] px-4 py-3 mb-3">
           <div className="flex items-center gap-3">
             <span className="text-[20px] leading-none shrink-0">
-              {syncStatus === "syncing" || syncStatus === "pulling"
-                ? "⏳"
-                : syncStatus === "error"
-                  ? "⚠️"
-                  : "☁️"}
+              <Ico
+                name={
+                  syncStatus === "syncing" || syncStatus === "pulling"
+                    ? "loader"
+                    : syncStatus === "error"
+                      ? "alert"
+                      : "cloud"
+                }
+              />
             </span>
             <div className="flex-1 min-w-0">
               <div className="text-[13px] font-bold leading-tight">{statusText}</div>

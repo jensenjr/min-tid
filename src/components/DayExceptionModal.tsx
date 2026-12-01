@@ -64,7 +64,7 @@ export default function DayExceptionModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -83,9 +83,7 @@ export default function DayExceptionModal({
           Ange en kortare sluttid för att justera flexsaldot för denna dag.
         </div>
 
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-          Ny sluttid
-        </div>
+        <div className="text-[12px] font-semibold text-pc-muted mb-2">Ny sluttid</div>
         <TimeField
           label="Ny sluttid"
           value={endTime}
@@ -95,7 +93,7 @@ export default function DayExceptionModal({
           }}
         />
 
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
+        <div className="text-[12px] font-semibold text-pc-muted mb-2">
           Lunch{" "}
           <span className="normal-case font-medium tracking-normal text-pc-muted">(minuter)</span>
         </div>
@@ -112,7 +110,7 @@ export default function DayExceptionModal({
           className="pc-input"
         />
 
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
+        <div className="text-[12px] font-semibold text-pc-muted mb-2">
           Anteckning{" "}
           <span className="normal-case font-medium tracking-normal text-pc-muted">(valfri)</span>
         </div>
@@ -181,7 +179,7 @@ export default function DayExceptionModal({
               color: "white",
               fontWeight: 700,
               fontSize: "15px",
-              boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+              boxShadow: "none",
             }}
           >
             Spara

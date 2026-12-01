@@ -6,6 +6,7 @@ import type { Session } from "../lib/types";
 import { type DayBlock, fillSessions, planFill } from "../lib/fill";
 import { Label } from "./ui";
 import TimeField from "./TimeField";
+import { Ico } from "./icons";
 
 // ─── Session Modal ─────────────────────────────────────────────
 // "Lägg till tid" (single day or "Flera dagar") and "Redigera pass".
@@ -140,7 +141,7 @@ export default function SessionModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           maxHeight: "92dvh",
@@ -170,7 +171,7 @@ export default function SessionModal({
               }}
               className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
                 !multiDay
-                  ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                  ? "bg-pc-orange text-white border-pc-orange"
                   : "bg-pc-bg border-pc-line text-pc-ink"
               }`}
             >
@@ -184,7 +185,7 @@ export default function SessionModal({
               }}
               className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
                 multiDay
-                  ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                  ? "bg-pc-orange text-white border-pc-orange"
                   : "bg-pc-bg border-pc-line text-pc-ink"
               }`}
             >
@@ -204,7 +205,7 @@ export default function SessionModal({
             />
             {singleBlock === "locked" && (
               <div className="text-[12px] text-amber-700 font-semibold -mt-2 mb-4">
-                🔒 Månaden är låst — lås upp den för att lägga till tid.
+                <Ico name="lock" /> Månaden är låst — lås upp den för att lägga till tid.
               </div>
             )}
             {singleBlock === "adjusted" && (
@@ -274,7 +275,7 @@ export default function SessionModal({
                   onClick={() => setPct(p)}
                   className={`py-2.5 rounded-[12px] text-[13px] font-bold border transition-colors ${
                     pct === p
-                      ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                      ? "bg-pc-orange text-white border-pc-orange"
                       : "bg-pc-bg border-pc-line text-pc-ink"
                   }`}
                 >
@@ -330,7 +331,7 @@ export default function SessionModal({
             {scheduledMins > 0 && (
               <div className="text-[12px] text-pc-muted mt-0.5">
                 {previewMin >= scheduledMins
-                  ? `✓ Uppfyller schema (${fmtMin(scheduledMins)})`
+                  ? `Uppfyller schema (${fmtMin(scheduledMins)})`
                   : `${fmtMin(scheduledMins - previewMin)} kvar till schema`}
               </div>
             )}
@@ -374,7 +375,7 @@ export default function SessionModal({
           </button>
           <button
             onClick={multiDay ? handleSaveMulti : handleSave}
-            className="pc-press py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px] shadow-[0_8px_20px_-8px_rgb(var(--pc-orange-rgb)/0.6)]"
+            className="pc-press py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px]"
           >
             {isEdit
               ? "Spara ändringar"

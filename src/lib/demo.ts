@@ -230,7 +230,7 @@ export function buildDemoState(today: string): AppState {
     },
   );
 
-  // ── Everything else that was scheduled is "Enligt schema ✓" ──
+  // ── Everything else that was scheduled is "Enligt schema" ──
   const confirmedDays: Record<string, true> = {};
   for (let d = start; d < today; d = addDaysStr(d, 1)) {
     if (!scheduled(d, schedules) || touched.has(d) || unconfirmed.has(d)) continue;
