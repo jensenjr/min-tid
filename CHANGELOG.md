@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.6.0] — 2026-12-01
+
+- **Flexibel starttid.** Ny inställning i Mer → "Flexibel starttid" (och ett steg i onboarding, "Hur flexibel är din starttid?"): Fråga aldrig, ±15 min, ±30 min, ±1 timme eller ±2 timmar runt schemats start. Checkar du in inom fönstret stämplas du in direkt. Checkar du in tidigare eller senare (klockan 13 på ett 08–17-schema) frågar appen "Ditt schema börjar 08:00 och klockan är 13:00. Stämmer det, eller vill du sätta starttid?" med valen Stämpla in nu, Stämpla in enligt schema (vid sen incheckning), Sätt starttid (egen tid, inte i framtiden) och Avbryt.
+- Frågan ställs bara vid **första incheckningen en schemalagd dag**: har du redan ett pass idag (efter lunchen) eller är dagen ledig frågar appen inte. Gäller även QR-, NFC- och WiFi-incheckning (`?action=in`), som då väntar på ditt val.
+- Nya användare får ±1 timme förvalt i onboarding; befintliga användare får **Fråga aldrig**, så inget beteende ändras av uppdateringen. Inställningen sparas och synkas (`startFlexMin`, lokal vinner) och påverkar inte flexberäkningen, bara vilken starttid passet får.
+
 ## [1.5.10] — 2026-12-01
 
 - **Valfritt lösenord framför hela appen.** Sätt `ACCESS_PASSWORD` (minst 8 tecken) på servern så möts alla besökare av en lösenordssida innan appen, dess filer eller `/api` släpps fram. Rätt lösenord ger webbläsaren en signerad kaka (HttpOnly, Secure, SameSite=Lax) i `ACCESS_DAYS` dagar (standard 90). Tre fel i rad spärrar klientens IP-adress i 10 min, sedan 30 min, 1 h, 2 h och så vidare upp till 24 h; ett dygn utan fel nollställer trappan. Byter du lösenordet loggas alla enheter ut. QR-/NFC-länkar (`?action=…`) fortsätter efter lösenordet. Manifest, ikoner och `/api/health` är öppna (PWA-installation och hälsokontroll). Utan variabeln är appen öppen som förut. `/__access/logout` glömmer den aktuella webbläsaren.
@@ -442,7 +448,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.5.10...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/jensenjr/min-tid/compare/v1.5.10...v1.6.0
 [1.5.10]: https://github.com/jensenjr/min-tid/compare/v1.5.0...v1.5.10
 [1.5.0]: https://github.com/jensenjr/min-tid/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/jensenjr/min-tid/compare/v1.3.0...v1.4.0

@@ -7,6 +7,7 @@ import SyncSecuritySheet, { type SyncStatus } from "../components/SyncSecuritySh
 import { MoreRow, Sheet } from "../components/ui";
 import { CHANGELOG_URL, RELEASE_NOTES, fmtReleaseDate } from "../lib/releaseNotes";
 import { REPORT_STYLES, reportStyle, reportStyleSummary } from "../lib/reportStyle";
+import { START_FLEX_OPTIONS, startFlexLabel } from "../lib/startFlex";
 import type { ReportingMode } from "../lib/types";
 import { DEFAULT_BREAK_RULE, describeBreakRule, fmtDuration, type MinBreakRule } from "../lib/days";
 import type { MoreSlots } from "./types";
@@ -210,6 +211,66 @@ function ReportStyleSheet({
   );
 }
 
+/** Mer → "Flexibel starttid". Applied at once. */
+function StartFlexSheet({
+  open,
+  value,
+  onChange,
+  onClose,
+}: {
+  open: boolean;
+  value: number;
+  onChange: (min: number) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Flexibel starttid"
+      subtitle="Hur långt från schemats start kan du checka in utan att appen frågar? Utanför det får du välja starttid."
+    >
+      <div className="space-y-3 mb-5" role="radiogroup" aria-label="Flexibel starttid">
+        {START_FLEX_OPTIONS.map((o) => {
+          const on = value === o.min;
+          return (
+            <button
+              key={o.min}
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(o.min)}
+              className="pc-press w-full text-left rounded-[14px] px-4 py-3.5"
+              style={{
+                background: on ? "var(--pc-orange-tint)" : "var(--pc-apricot)",
+                border: on ? "2px solid var(--pc-orange)" : "2px solid var(--pc-line)",
+              }}
+            >
+              <span
+                className="block font-extrabold text-[15px] leading-tight mb-1"
+                style={{ color: on ? "var(--pc-orange-deep)" : "var(--pc-ink)" }}
+              >
+                {o.label}
+              </span>
+              <span className="block text-[12px] text-pc-muted leading-snug">{o.text}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[12px] text-pc-muted leading-snug mb-5">
+        Gäller första incheckningen en schemalagd dag. Glömde du checka in och klockan är 13? Då
+        frågar appen om du vill sätta starttid, till exempel enligt schema. Flexen räknas likadant
+        oavsett.
+      </p>
+      <button
+        onClick={onClose}
+        className="pc-press w-full py-3.5 rounded-[16px] bg-pc-orange text-white font-bold text-[14px]"
+      >
+        Klar
+      </button>
+    </Sheet>
+  );
+}
+
 function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet
@@ -317,6 +378,9 @@ export type MoreProps = {
   /** "Rastregel" in Frånvaroregler; null = off. */
   breakRule: MinBreakRule | null;
   onSetBreakRule: (rule: MinBreakRule | null) => void;
+  /** "Flexibel starttid": minutes either side of the schedule before a check-in asks; 0 = off. */
+  startFlexMin: number;
+  onSetStartFlex: (min: number) => void;
   /** Wave 3 integration slots: travelRules (PR 8), vacation (PR 7), excelImport (PR 6). */
   slots?: MoreSlots;
 };
@@ -331,6 +395,7 @@ export default function More(p: MoreProps) {
   const [sync, setSync] = useState(false);
   const [appearance, setAppearance] = useState(false);
   const [style, setStyle] = useState(false);
+  const [startFlex, setStartFlex] = useState(false);
   const look = useAppearance();
   const initial = (p.name.trim()[0] ?? "?").toUpperCase();
 
@@ -363,6 +428,16 @@ export default function More(p: MoreProps) {
               title="Hur du rapporterar"
               subtitle={reportStyleSummary(p.mode)}
               onClick={() => setStyle(true)}
+            />
+            <MoreRow
+              icon={<Ico name="clock" />}
+              title="Flexibel starttid"
+              subtitle={
+                p.startFlexMin > 0
+                  ? `${startFlexLabel(p.startFlexMin)} från schemats start`
+                  : "Appen frågar aldrig om starttid"
+              }
+              onClick={() => setStartFlex(true)}
             />
             <MoreRow
               icon={<Ico name="calendar" />}
@@ -431,6 +506,12 @@ export default function More(p: MoreProps) {
         onSetBreakRule={p.onSetBreakRule}
       />
       <AboutSheet open={about} onClose={() => setAbout(false)} />
+      <StartFlexSheet
+        open={startFlex}
+        value={p.startFlexMin}
+        onChange={p.onSetStartFlex}
+        onClose={() => setStartFlex(false)}
+      />
       <ReportStyleSheet
         open={style}
         mode={p.mode}

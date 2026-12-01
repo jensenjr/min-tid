@@ -13,6 +13,14 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-01",
+    notes: [
+      "Flexibel starttid: välj hur långt från schemats start du kan checka in utan fråga. Utanför det frågar appen om du vill sätta starttid.",
+      "Finns i onboarding och under Mer → Flexibel starttid. Nya användare får ±1 timme, befintliga Fråga aldrig.",
+    ],
+  },
+  {
     version: "1.5.10",
     date: "2026-12-01",
     notes: [
