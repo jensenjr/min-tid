@@ -8,6 +8,7 @@
 // loudly and reported by GET /api/health so the app's debug panel can show it.
 
 import path from "node:path";
+import { DEFAULT_ACCESS_DAYS, MIN_ACCESS_PASSWORD_LENGTH } from "./accessGate.js";
 
 export const DEV_JWT_SECRET = "dev-secret-change-in-production";
 /** Placeholders that have appeared in this repo's docs/compose file — never valid. */
@@ -65,6 +66,18 @@ export function resolveServerConfig(env, serverDir) {
     );
   }
 
+  // Optional walled garden (server/accessGate.js): off unless ACCESS_PASSWORD is set.
+  const accessPassword = env.ACCESS_PASSWORD ? env.ACCESS_PASSWORD : null;
+  if (accessPassword !== null && accessPassword.length < MIN_ACCESS_PASSWORD_LENGTH) {
+    fatal.push(
+      `ACCESS_PASSWORD är kortare än ${MIN_ACCESS_PASSWORD_LENGTH} tecken. Välj ett längre lösenord, ` +
+        `eller ta bort variabeln för att låta appen vara öppen.`,
+    );
+  }
+  const daysRaw = Number(env.ACCESS_DAYS);
+  const accessDays =
+    Number.isFinite(daysRaw) && daysRaw >= 1 && daysRaw <= 400 ? daysRaw : DEFAULT_ACCESS_DAYS;
+
   if (storage === "ephemeral") {
     warnings.push(
       volumePath
@@ -82,6 +95,8 @@ export function resolveServerConfig(env, serverDir) {
     storage,
     onRailway,
     volumePath,
+    accessPassword,
+    accessDays,
     fatal,
     warnings,
   };

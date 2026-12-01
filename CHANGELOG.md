@@ -11,6 +11,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.5.10] — 2026-12-01
+
+- **Valfritt lösenord framför hela appen.** Sätt `ACCESS_PASSWORD` (minst 8 tecken) på servern så möts alla besökare av en lösenordssida innan appen, dess filer eller `/api` släpps fram. Rätt lösenord ger webbläsaren en signerad kaka (HttpOnly, Secure, SameSite=Lax) i `ACCESS_DAYS` dagar (standard 90). Tre fel i rad spärrar klientens IP-adress i 10 min, sedan 30 min, 1 h, 2 h och så vidare upp till 24 h; ett dygn utan fel nollställer trappan. Byter du lösenordet loggas alla enheter ut. QR-/NFC-länkar (`?action=…`) fortsätter efter lösenordet. Manifest, ikoner och `/api/health` är öppna (PWA-installation och hälsokontroll). Utan variabeln är appen öppen som förut. `/__access/logout` glömmer den aktuella webbläsaren.
+- Har kakan gått ut när appen redan är öppen säger synkbannern "Appen är låst igen – ladda om sidan" i stället för att be dig logga in på synkkontot.
 - **Välj ligger nu i kalendern.** Knappen **Välj dagar eller period** sitter överst i kalenderkortet i stället för uppe vid Månad/Lista, så det syns att den hör till kalendern och att man kan markera flera dagar eller en hel period.
 - **Shift + klick väljer en period.** Klicka på första dagen, håll Shift och klicka på sista (i månadsvyn och i listan, även över månadsskiften). Shift + klick igen från samma dag byter ut perioden i stället för att lägga till. Låsta dagar hoppas över.
 - **Periodfältet.** Rutan med statusknapparna visar nu det du valt som datum – datum ("4 nov – 6 nov, 10 nov") och går att skriva i: `4/11–6/11, 10 nov`, `2026-11-04 – 2026-11-06`, `4–6 november`, flera perioder åtskilda med komma. Kalendern följer med medan du skriver och hoppar till rätt månad. Förstår appen inte texten ändras ingenting, och den säger varför. **Fyll period** visas bara när det finns luckor att fylla.
@@ -436,7 +442,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.5.10...HEAD
+[1.5.10]: https://github.com/jensenjr/min-tid/compare/v1.5.0...v1.5.10
 [1.5.0]: https://github.com/jensenjr/min-tid/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/jensenjr/min-tid/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.3.0

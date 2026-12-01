@@ -464,6 +464,7 @@ export default function PunchClock() {
       method: api?.method ?? "GET",
       message: (e as Error)?.message ?? "Okänt fel",
       online: typeof navigator === "undefined" ? true : navigator.onLine,
+      code: api?.code,
     };
     setSyncFailure(failure);
     setSyncErrorLog(logSyncFailure(failure));
@@ -610,6 +611,7 @@ export default function PunchClock() {
               method: "",
               message: (e as Error).message,
               online: typeof navigator === "undefined" ? true : navigator.onLine,
+              code: e instanceof SyncApiError ? e.code : undefined,
             }).headline.toLowerCase(),
         );
     } finally {
