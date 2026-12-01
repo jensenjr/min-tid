@@ -59,6 +59,17 @@ export function IconLock(p: IconProps) {
   );
 }
 
+/** A ticked box on top of a second one: "select several". */
+export function IconSelect(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="3" width="13" height="13" rx="3" />
+      <polyline points="6.5 9.5 9 12 12.5 7" />
+      <path d="M8 21h10a3 3 0 0 0 3-3V8" />
+    </Svg>
+  );
+}
+
 export function IconCheck(p: IconProps) {
   return (
     <Svg {...p} strokeWidth={3}>
