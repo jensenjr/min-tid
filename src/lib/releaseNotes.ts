@@ -13,6 +13,14 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.5.10",
+    date: "2026-12-01",
+    notes: [
+      "Välj dagar eller period sitter nu i kalendern; Shift + klick väljer en period och perioder går att skriva in.",
+      "Den som driftar appen kan sätta ett lösenord framför den. Tre felaktiga försök ger en spärr som blir längre för varje gång.",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-12-01",
     notes: [

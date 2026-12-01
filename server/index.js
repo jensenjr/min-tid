@@ -14,6 +14,7 @@ import {
   LOCKED_MESSAGE,
   securityHeaders,
 } from "./security.js";
+import { ACCESS_LOGOUT_PATH, ACCESS_PATH, createAccessGate } from "./accessGate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -265,6 +266,25 @@ app.disable("x-powered-by");
   });
 }
 
+// Optional walled garden: with ACCESS_PASSWORD set, nothing (app, files, /api) is served
+// without the signed cookie from the password page (server/accessGate.js). Unset = open.
+const accessGate = CONFIG.accessPassword
+  ? createAccessGate({
+      password: CONFIG.accessPassword,
+      secret: JWT_SECRET,
+      days: CONFIG.accessDays,
+      prod: PROD,
+      appName: APP_NAME,
+    })
+  : null;
+if (accessGate) {
+  app.get(ACCESS_PATH, accessGate.showPage);
+  app.post(ACCESS_PATH, express.urlencoded({ extended: false, limit: "4kb" }), accessGate.login);
+  app.get(ACCESS_LOGOUT_PATH, accessGate.logout);
+  app.use(accessGate.middleware);
+  setInterval(() => accessGate.limiter.prune(), 60 * 60 * 1000).unref();
+}
+
 // Brute-force limits for POST /api/auth/login: per account name and per client IP.
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const loginByName = createAttemptLimiter({
@@ -299,7 +319,12 @@ const isE2E = (req) => req.get(PROTOCOL_HEADER) === PROTOCOL_VERSION;
 // Unauthenticated status for the app's debug panel and for uptime checks. Says whether
 // data.json survives a redeploy — never anything about accounts.
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, version: SERVER_VERSION, storage: CONFIG.storage });
+  res.json({
+    ok: true,
+    version: SERVER_VERSION,
+    storage: CONFIG.storage,
+    access: accessGate ? "locked" : "open",
+  });
 });
 
 app.get("/api/auth/salt", (req, res) => {
@@ -491,6 +516,6 @@ app.use((err, req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(
-    `${APP_NAME} server v${SERVER_VERSION} :${PORT} (${PROD ? "production" : "development"}) · data ${DATA_PATH} · lagring ${CONFIG.storage}`,
+    `${APP_NAME} server v${SERVER_VERSION} :${PORT} (${PROD ? "production" : "development"}) · data ${DATA_PATH} · lagring ${CONFIG.storage} · åtkomst ${accessGate ? "låst med lösenord" : "öppen"}`,
   );
 });

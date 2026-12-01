@@ -26,6 +26,7 @@ export type SyncFailure = {
   method: string; // "GET" | "PUT" | …
   message: string; // server error text, or the fetch failure
   online: boolean; // navigator.onLine at the time
+  code?: string; // server error code ("ACCESS_REQUIRED", "NO_KEY", …)
 };
 
 export type SyncErrorExplanation = {
@@ -81,6 +82,22 @@ export function explainSyncError(f: SyncFailure | null): SyncErrorExplanation {
         "Fortsätter det på alla nät: skicka felloggen så kan vi kolla servern.",
       ],
       networkBlocked: true,
+      relogin: false,
+    };
+  }
+
+  // 401 ACCESS_REQUIRED: the server has a password in front of the app (ACCESS_PASSWORD)
+  // and this browser's access cookie has expired. Not the sync account: reloading shows
+  // the password page, and nothing local is lost.
+  if (status === 401 && f?.code === "ACCESS_REQUIRED") {
+    return {
+      headline: "Appen är låst igen",
+      cause: "Inloggningen till appen har gått ut på den här enheten, så synken släpps inte fram.",
+      fixes: [
+        "Ladda om sidan och ange appens lösenord.",
+        "Allt du registrerat finns kvar på enheten och synkas när du är inloggad igen.",
+      ],
+      networkBlocked: false,
       relogin: false,
     };
   }

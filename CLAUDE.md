@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Current version: 1.5.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
+> **Current version: 1.5.10.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
 
 ## Commands
 
@@ -472,6 +472,15 @@ Hardening to a higher security standard: least privilege, no third-party request
 - **Non-root container**: `server/docker-entrypoint.sh` chowns the data directory (`/app/data`, `RAILWAY_VOLUME_MOUNT_PATH`, `dirname DATA_PATH`) to `node` and `exec setpriv`s to it, because mounted volumes are root-owned.
 - **Support address**: `SUPPORT_EMAIL` in `syncDiagnostics.ts` = `VITE_SUPPORT_EMAIL` at build time, else the developer's.
 
+### Access gate (1.5.10, `server/accessGate.js`)
+
+Optional "walled garden" for a server that should not be open to anyone with the address (Railway has no IP allowlist). **Off unless `ACCESS_PASSWORD` is set**; then `index.js` mounts it right after the security headers, before the static files and every route:
+
+- Without a valid cookie: the app and its files get a small password page (401, plain HTML + form, no script, so the CSP needs no change); `/api/*` gets **401 `ACCESS_REQUIRED`**, which `explainSyncError` turns into "Appen är låst igen – ladda om sidan" (not a sync re-login). `PUBLIC_PATHS` stay open: `/manifest.webmanifest`, the icons (browsers fetch them without cookies) and `/api/health` (now also `access: "locked" | "open"`).
+- `POST /__access` (form-encoded, 4 kB) checks the password in constant time and sets `mt_access` = `v1.<expiry>.<HMAC>` (HttpOnly, SameSite=Lax, Secure in production, `ACCESS_DAYS`). The HMAC key mixes `JWT_SECRET` and the password, so changing either signs every device out. It redirects to `next` — same-origin paths only (`safeNext`), so a QR/NFC link `?action=in` survives the detour. `GET /__access/logout` clears the cookie.
+- Brute force: `createEscalatingLimiter` per client IP (`req.ip`, see `TRUST_PROXY`): 3 wrong tries → locked 10 min, then 30 min, 1 h, 2 h, 4 h, 8 h, 24 h; a success or 24 h without a wrong try starts over. Even the right password is refused while locked. In memory (a restart clears it). Per IP only: a global lock would let anyone lock the owner out.
+- It is an extra door, not the data's protection: synced data stays end-to-end encrypted and every account still needs its own sync code. The password is never logged. Tests: `server/__tests__/accessGate.test.js`.
+
 **Never log request bodies** — they carry auth keys, ciphertext and phone numbers. `core.js` has no logging at all; `index.js` replaces Express's default error handler (which would print a JSON parse error including a body excerpt) and logs only method, path and error name for 5xx. The one remaining log of user data is the dev-only SMS fallback (`[sms] … would send to <phone>: <code>` when 46elks credentials are missing).
 
 ### Environment variables
@@ -490,6 +499,8 @@ All of them are documented in `.env.example`. Resolution lives in `server/config
 | `ELKS_API_USERNAME` / `_PASSWORD` / `ELKS_FROM` | —                                                                         | SMS recovery via 46elks; without them the code is logged (dev only)                                        |
 | `TRUST_PROXY`                                   | `1` (production) / `0`                                                    | Proxy hops in front of the server, so the login limiter sees the client IP                                 |
 | `VITE_SUPPORT_EMAIL` (build time)               | developer's address                                                       | Where "Skicka fellogg" is mailed                                                                           |
+| `ACCESS_PASSWORD`                               | — (app open)                                                              | Optional password in front of the whole app, ≥ 8 chars (else the server exits). See "Access gate"          |
+| `ACCESS_DAYS`                                   | `90`                                                                      | How long the access cookie lasts (1–400 days)                                                              |
 
 **Storage check.** `GET /api/health` (no auth) → `{ ok, version, storage }` where `storage` is
 `persistent` / `ephemeral` / `unknown`. On Railway without a volume the server logs
