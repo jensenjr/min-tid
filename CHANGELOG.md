@@ -24,6 +24,7 @@ Ett visuellt omtag av den befintliga layouten: samma skärmar, men renare och me
 - **Lugnare lådor.** Inga färgade glödskuggor eller gradienter på knappar, mindre hörnradier, inga versaler med spärrning i rubriker. Kort används för det man trycker på; statiska värden (Idag/Veckan/Månaden, Netto arbetstid) står utan egna lådor, och dagarna i Att åtgärda ligger inte längre i en ram i kortet.
 - **Röda dagar i kalendern.** Söndagar och svenska helgdagar (påsk, Kristi himmelsfärd, midsommar, alla helgons dag, jul m.fl., `src/lib/holidays.ts`) visas i rött; julafton, midsommarafton, påskafton och nyårsafton har namn men är inte röda. På dator står namnet i rutan, i listan bredvid datumet och i dagkortet. Bara visning: en röd dag ändrar inte normen eller flexen.
 - **Veckonummer.** Kalendern har en veckokolumn som i en almanacka, listan grupperas per vecka, och datum visar "vecka 49" eller "v. 49" där det får plats (Idag, dagkortet, Att åtgärda).
+- **"Avsluta dag"** står som en liten rad ovanför Enligt schema-knappen på Idag, så det syns att knappen bekräftar hela dagen.
 - **Kalendern under Idag** på dator och stora telefoner (från 768 px bredd eller 860 px höjd): ett och samma flöde, och Kalender i menyn scrollar dit. Menyn markerar den del du tittar på. Mindre telefoner har kvar två flikar.
 
 ## [1.4.0] — 2026-11-19

@@ -379,6 +379,9 @@ export default function Today(p: TodayProps) {
                       boxShadow: "none",
                     }}
                   >
+                    <div className="text-[12px] font-semibold opacity-85 leading-none mb-1">
+                      Avsluta dag
+                    </div>
                     <div className="text-[20px] font-extrabold tracking-tight">Enligt schema</div>
                     <div className="text-[12px] font-semibold opacity-90 mt-0.5">
                       {scheduled
