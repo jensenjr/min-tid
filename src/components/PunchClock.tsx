@@ -8,6 +8,8 @@ import SettingsModal from "./SettingsModal";
 import SyncModal from "./SyncModal";
 import FlexBreakdownModal from "./FlexBreakdownModal";
 import LatePunchoutModal from "./LatePunchoutModal";
+import StartTimeModal from "./StartTimeModal";
+import { startFlexCheck, type StartCheck } from "../lib/startFlex";
 import AutomationModal from "./AutomationModal";
 import SessionModal, { type DayBlock } from "./SessionModal";
 import DayExceptionModal from "./DayExceptionModal";
@@ -287,6 +289,7 @@ export default function PunchClock() {
   const [reportingMode, setReportingMode] = useState<ReportingMode | undefined>(boot.reportingMode);
   const [autoLunchThresholdMin, setAutoLunchThresholdMin] = useState(boot.autoLunchThresholdMin);
   const [minBreak, setMinBreak] = useState<MinBreakRule | null>(boot.minBreak ?? null);
+  const [startFlexMin, setStartFlexMin] = useState<number>(boot.startFlexMin ?? 0);
   const [confirmedDays, setConfirmedDays] = useState<Record<string, true>>(
     boot.confirmedDays ?? {},
   );
@@ -337,6 +340,13 @@ export default function PunchClock() {
   const [exceptionModal, setExceptionModal] = useState<string | null>(null); // YYYY-MM-DD being edited
   const [flexBreakdownOpen, setFlexBreakdownOpen] = useState(false);
   const [latePunchoutOpen, setLatePunchoutOpen] = useState(false);
+  // A first check-in outside the "Flexibel starttid" window waits here for the user's choice.
+  const [startPrompt, setStartPrompt] = useState<{
+    check: StartCheck;
+    source?: ActionSource;
+    /** Came from a URL action: remember it for the 2-minute dedupe and toast the result. */
+    fromAction: boolean;
+  } | null>(null);
   const [confirmSheet, setConfirmSheet] = useState<{
     kind: "confirm" | "unlock";
     month: string;
@@ -504,6 +514,7 @@ export default function PunchClock() {
     setReportingMode(ds.reportingMode);
     setAutoLunchThresholdMin(ds.autoLunchThresholdMin);
     setMinBreak(ds.minBreak);
+    setStartFlexMin(ds.startFlexMin);
     setConfirmedDays(ds.confirmedDays);
     setLockedMonths(ds.lockedMonths);
     setDayAdjustments(ds.dayAdjustments);
@@ -643,6 +654,7 @@ export default function PunchClock() {
         scheduleExceptions,
         autoLunchThresholdMin,
         minBreak,
+        startFlexMin,
         confirmedDays,
         lockedMonths,
         dayAdjustments,
@@ -669,6 +681,7 @@ export default function PunchClock() {
       scheduleExceptions,
       autoLunchThresholdMin,
       minBreak,
+      startFlexMin,
       confirmedDays,
       lockedMonths,
       dayAdjustments,
@@ -700,6 +713,7 @@ export default function PunchClock() {
     scheduleExceptions,
     autoLunchThresholdMin,
     minBreak,
+    startFlexMin,
     confirmedDays,
     lockedMonths,
     dayAdjustments,
@@ -816,7 +830,35 @@ export default function PunchClock() {
       }
       doCheckOut();
     } else {
-      doCheckIn();
+      requestCheckIn();
+    }
+  }
+
+  /** Check in now, or ask for a start time first when it is far from the schedule. */
+  function requestCheckIn(source?: ActionSource, fromAction = false): boolean {
+    const check = startFlexCheck({
+      flexMin: startFlexMin,
+      cfg: todayCfg,
+      date: todayDate,
+      nowMs: now(),
+      hasSessionToday: todaySessions.length > 0,
+    });
+    if (check) {
+      setStartPrompt({ check, source, fromAction });
+      return false;
+    }
+    doCheckIn(source);
+    return true;
+  }
+
+  function handleStartChoice(startMs: number | undefined) {
+    if (!startPrompt) return;
+    const { source, fromAction } = startPrompt;
+    setStartPrompt(null);
+    doCheckIn(source, startMs);
+    if (fromAction && source) {
+      rememberAction("in");
+      showToast(`Incheckad ${fmtTime(startMs ?? now())} via ${SOURCE_META[source].label}`);
     }
   }
 
@@ -857,8 +899,8 @@ export default function PunchClock() {
         setConfirmAction(a);
         return;
       }
+      if (!requestCheckIn(a.source, true)) return;
       rememberAction("in");
-      doCheckIn(a.source);
       showToast(`Incheckad ${fmtTime(now())} via ${meta.label}`);
     } else {
       if (!activeSession) {
@@ -1163,6 +1205,7 @@ export default function PunchClock() {
       setSchedules([periodFromWeek(result.schedule)]);
       setDepartment(result.department);
       if (result.reportingMode) setReportingMode(result.reportingMode);
+      if (result.startFlexMin !== undefined) setStartFlexMin(result.startFlexMin);
       // Enligt schema users never punch, so nothing else would start the flex clock.
       if ((result.reportingMode ?? resolvedMode) === "schedule")
         setTrackingStartDate((prev) => prev ?? todayStr());
@@ -1758,6 +1801,8 @@ export default function PunchClock() {
                   onOpenAutomation={() => setAutomationModal(true)}
                   breakRule={minBreak}
                   onSetBreakRule={setMinBreak}
+                  startFlexMin={startFlexMin}
+                  onSetStartFlex={setStartFlexMin}
                 />
               )}
               <div className="h-4" />
@@ -1975,6 +2020,15 @@ export default function PunchClock() {
         onAddAdjustment={addFlexAdjustment}
         onDeleteAdjustment={deleteFlexAdjustment}
       />
+
+      {startPrompt && (
+        <StartTimeModal
+          check={startPrompt.check}
+          nowMs={now()}
+          onCancel={() => setStartPrompt(null)}
+          onChoose={handleStartChoice}
+        />
+      )}
 
       {latePunchoutOpen && activeSession && (
         <LatePunchoutModal

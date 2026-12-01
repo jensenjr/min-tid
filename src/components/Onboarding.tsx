@@ -1,4 +1,5 @@
 import { REPORT_STYLES } from "../lib/reportStyle";
+import { DEFAULT_START_FLEX_MIN, START_FLEX_OPTIONS } from "../lib/startFlex";
 import type { ReportingMode } from "../lib/types";
 import { useEffect, useState } from "react";
 import {
@@ -35,9 +36,11 @@ export type OnboardingResult = {
   syncRev?: number;
   /** Stämplare ("punch") or Justerare ("schedule"); unset for a returning user. */
   reportingMode?: ReportingMode;
+  /** "Flexibel starttid" in minutes (0 = never ask); unset for a returning user. */
+  startFlexMin?: number;
 };
 
-type Step = "welcome" | "login" | "info" | "style" | "choice" | "schedule" | "sync";
+type Step = "welcome" | "login" | "info" | "style" | "startflex" | "choice" | "schedule" | "sync";
 
 // ─── TimePicker — compact TimeField (type a time, or tap the clock) ─────
 function TimePicker({
@@ -300,6 +303,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
   const [department, setDepartment] = useState("");
   const [schedule, setSchedule] = useState<WeekSchedule>(DEFAULT_SCHEDULE);
   const [mode, setMode] = useState<ReportingMode>("punch");
+  const [startFlex, setStartFlex] = useState<number>(DEFAULT_START_FLEX_MIN);
 
   function finish(
     sched: WeekSchedule,
@@ -317,6 +321,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
       restoredState,
       syncRev,
       reportingMode: mode,
+      startFlexMin: startFlex,
     });
   }
 
@@ -499,7 +504,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
   if (step === "style")
     return (
       <Screen>
-        <StepDots current={1} total={4} />
+        <StepDots current={1} total={5} />
         <h2 className="text-[24px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Hur vill du rapportera?
         </h2>
@@ -537,7 +542,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
             );
           })}
 
-          <button onClick={() => setStep("choice")} className="ob-btn-primary w-full mt-2">
+          <button onClick={() => setStep("startflex")} className="ob-btn-primary w-full mt-2">
             Fortsätt
           </button>
           <button onClick={() => setStep("info")} className="ob-btn-ghost w-full">
@@ -547,10 +552,59 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
       </Screen>
     );
 
+  // ── Step: Flexibel starttid ────────────────────────────────
+  if (step === "startflex")
+    return (
+      <Screen>
+        <StepDots current={2} total={5} />
+        <h2 className="text-[24px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
+          Hur flexibel är din starttid?
+        </h2>
+        <p className="text-[13px] text-pc-muted mb-7 text-center leading-relaxed">
+          Så långt från schemats start kan du checka in utan att appen frågar. Glömmer du stämpla in
+          och klockan är 13 får du välja starttid. Du kan ändra det under Mer.
+        </p>
+
+        <div className="w-full space-y-3" role="radiogroup" aria-label="Flexibel starttid">
+          {START_FLEX_OPTIONS.map((o) => {
+            const on = startFlex === o.min;
+            return (
+              <button
+                key={o.min}
+                role="radio"
+                aria-checked={on}
+                onClick={() => setStartFlex(o.min)}
+                className="pc-press w-full text-left rounded-[16px] px-5 py-4"
+                style={{
+                  background: on ? "var(--pc-orange-tint)" : "var(--pc-surface)",
+                  border: on ? "2px solid var(--pc-orange)" : "2px solid var(--pc-line)",
+                }}
+              >
+                <div
+                  className="font-extrabold text-[16px] leading-tight mb-1"
+                  style={{ color: on ? "var(--pc-orange-deep)" : "var(--pc-ink)" }}
+                >
+                  {o.label}
+                </div>
+                <div className="text-[12px] text-pc-muted leading-snug">{o.text}</div>
+              </button>
+            );
+          })}
+
+          <button onClick={() => setStep("choice")} className="ob-btn-primary w-full mt-2">
+            Fortsätt
+          </button>
+          <button onClick={() => setStep("style")} className="ob-btn-ghost w-full">
+            ← Tillbaka
+          </button>
+        </div>
+      </Screen>
+    );
+
   if (step === "choice")
     return (
       <Screen>
-        <StepDots current={2} total={4} />
+        <StepDots current={3} total={5} />
         <h2 className="text-[24px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Vill du sätta ditt schema?
         </h2>
@@ -618,7 +672,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
             </svg>
           </button>
 
-          <button onClick={() => setStep("style")} className="ob-btn-ghost w-full">
+          <button onClick={() => setStep("startflex")} className="ob-btn-ghost w-full">
             ← Tillbaka
           </button>
         </div>
@@ -629,7 +683,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
   if (step === "schedule")
     return (
       <Screen scroll>
-        <StepDots current={3} total={4} />
+        <StepDots current={4} total={5} />
         <h2 className="text-[22px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Din arbetsvecka
         </h2>
@@ -917,7 +971,7 @@ function SyncStep({
   if (sub === "choose")
     return (
       <Screen>
-        <StepDots current={4} total={4} />
+        <StepDots current={5} total={5} />
         <h2 className="text-[24px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Synkronisera enheter
         </h2>
@@ -1022,7 +1076,7 @@ function SyncStep({
 
     return (
       <Screen>
-        <StepDots current={4} total={4} />
+        <StepDots current={5} total={5} />
         <h2 className="text-[22px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Skapa synk-konto
         </h2>
@@ -1136,7 +1190,7 @@ function SyncStep({
 
     return (
       <Screen>
-        <StepDots current={4} total={4} />
+        <StepDots current={5} total={5} />
         <h2 className="text-[22px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Återställ från synk
         </h2>
@@ -1222,7 +1276,7 @@ function SyncStep({
 
     return (
       <Screen>
-        <StepDots current={4} total={4} />
+        <StepDots current={5} total={5} />
         <RecoveryKeySheet />
         <h2 className="text-[22px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Återhämtningsnummer
@@ -1316,7 +1370,7 @@ function SyncStep({
 
     return (
       <Screen>
-        <StepDots current={4} total={4} />
+        <StepDots current={5} total={5} />
         <h2 className="text-[22px] font-extrabold tracking-tight text-pc-ink mb-1 text-center">
           Bekräfta nummer
         </h2>
