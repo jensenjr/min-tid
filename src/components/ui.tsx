@@ -10,6 +10,7 @@ import {
   IconCalendar as TablerCalendar,
   IconChevronRight as TablerChevronRight,
   IconClock as TablerClock,
+  IconCopyCheck as TablerCopyCheck,
   IconFileText as TablerFileText,
   IconLayoutGrid as TablerLayoutGrid,
   IconTrash as TablerTrash,
@@ -28,6 +29,10 @@ export function IconTrash({ className = "w-4 h-4" }: IconProps) {
 }
 export function IconLock({ className = "w-4 h-4" }: IconProps) {
   return <Ico name="lock" className={className} />;
+}
+/** "Select several" (Kalender's Välj button). */
+export function IconSelect({ className = "w-4 h-4" }: IconProps) {
+  return <TablerCopyCheck className={className} stroke={1.75} aria-hidden />;
 }
 export function IconCheck({ className = "w-4 h-4" }: IconProps) {
   return <Ico name="check" className={className} stroke={2.25} />;
@@ -95,7 +100,7 @@ export function Sheet({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-5 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[16px] md:rounded-[16px] px-5 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           maxHeight: "92dvh",
