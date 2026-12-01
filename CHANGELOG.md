@@ -11,7 +11,9 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 ## [Unreleased]
 
-_Nothing yet._
+- **Välj ligger nu i kalendern.** Knappen **Välj dagar eller period** sitter överst i kalenderkortet i stället för uppe vid Månad/Lista, så det syns att den hör till kalendern och att man kan markera flera dagar eller en hel period.
+- **Shift + klick väljer en period.** Klicka på första dagen, håll Shift och klicka på sista (i månadsvyn och i listan, även över månadsskiften). Shift + klick igen från samma dag byter ut perioden i stället för att lägga till. Låsta dagar hoppas över.
+- **Periodfältet.** Rutan med statusknapparna visar nu det du valt som datum – datum ("4 nov – 6 nov, 10 nov") och går att skriva i: `4/11–6/11, 10 nov`, `2026-11-04 – 2026-11-06`, `4–6 november`, flera perioder åtskilda med komma. Kalendern följer med medan du skriver och hoppar till rätt månad. Förstår appen inte texten ändras ingenting, och den säger varför. **Fyll period** visas bara när det finns luckor att fylla.
 
 ## [1.4.0] — 2026-11-19
 

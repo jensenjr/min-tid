@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ABSENCE_META } from "../components/AbsenceModal";
 import DaySheet from "../components/DaySheet";
 import { StatusChip } from "../components/dayUi";
-import { Card, IconLock, Sheet } from "../components/ui";
+import { Card, IconLock, IconSelect, Sheet } from "../components/ui";
 import type { BulkStatus } from "../lib/bulk";
 import { isDayLocked, isMonthLocked, monthReview } from "../lib/confirm";
 import {
@@ -14,6 +14,13 @@ import {
   getAbsencesForDate,
 } from "../lib/days";
 import { fmtDateShort, monthName, monthTitle } from "../lib/format";
+import {
+  daysToPeriods,
+  formatPeriods,
+  parsePeriods,
+  periodsToDays,
+  rangeDays,
+} from "../lib/period";
 import { addDaysStr } from "../lib/schedule";
 import { ymdLocal, todayLocal, monthRange } from "../lib/dates";
 import type { AbsenceCategory } from "../lib/types";
@@ -81,10 +88,14 @@ const dagar = (n: number) => `${n} ${n === 1 ? "dag" : "dagar"}`;
  * ring, locked month = lock icon) and a list mode. Tap a day for the sheet with the
  * entries and the "Så räknades dagen" lines.
  *
- * "Välj" switches to selecting: tap several days (in the grid or the list, across
- * months), then set one status on all of them (OK, Sjuk, VAB, Semester, …) through
- * `actions.bulkStatus`. The month can only be locked once every past day has a status,
- * so the review card shows how far the user has come.
+ * "Välj dagar eller period" (a button at the top of the calendar card) switches to
+ * selecting: click several days (in the grid or the list, across months), then set one
+ * status on all of them (OK, Sjuk, VAB, Semester, …) through `actions.bulkStatus`.
+ * Shift + click selects every day from the last clicked day to this one. The panel with
+ * the status buttons has a "Period" field that shows the selection as "4 nov – 6 nov, 10 nov"
+ * and is also an input: typing periods there sets the selection (`lib/period.ts`). The
+ * month can only be locked once every past day has a status, so the review card shows how
+ * far the user has come.
  */
 export default function Calendar({
   ctx,
@@ -113,6 +124,13 @@ export default function Calendar({
   const [selecting, setSelecting] = useState(initialSelect);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   const [moreOpen, setMoreOpen] = useState(false);
+  // What the user is typing in the "Period" field (null = show the selection as text).
+  const [periodDraft, setPeriodDraft] = useState<string | null>(null);
+  const [periodFocused, setPeriodFocused] = useState(false);
+  // Shift + click: the day last clicked (where a range starts) and the days the last range added,
+  // so a second Shift + click from the same day replaces that range instead of growing it.
+  const anchorRef = useRef<string | null>(null);
+  const rangeRef = useRef<string[]>([]);
   const { year, month } = ym;
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
   const locked = isMonthLocked(monthKey, ctx);
@@ -143,26 +161,51 @@ export default function Calendar({
     setYm({ year: d.getFullYear(), month: d.getMonth() });
   }
 
+  /** Every change of the selection from the calendar (not from the Period field) goes through here. */
+  function setSelection(next: ReadonlySet<string>) {
+    setPicked(next);
+    setPeriodDraft(null);
+  }
+
+  function resetRange(anchor: string | null = null) {
+    anchorRef.current = anchor;
+    rangeRef.current = [];
+  }
+
   function toggle(d: string) {
     if (isDayLocked(d, ctx)) return;
-    setPicked((prev) => {
-      const next = new Set(prev);
-      if (next.has(d)) next.delete(d);
-      else next.add(d);
-      return next;
-    });
+    const next = new Set(picked);
+    if (next.has(d)) next.delete(d);
+    else next.add(d);
+    setSelection(next);
+    resetRange(d);
+  }
+
+  /** Shift + click: add every unlocked day between the anchor and `d` (locked days stay out). */
+  function selectRangeTo(d: string, anchor: string) {
+    const next = new Set(picked);
+    for (const old of rangeRef.current) next.delete(old);
+    const added: string[] = [];
+    for (const x of rangeDays(anchor, d)) {
+      if (!isDayLocked(x, ctx) && !next.has(x)) {
+        next.add(x);
+        added.push(x);
+      }
+    }
+    rangeRef.current = added;
+    setSelection(next);
   }
 
   /** Select every unlocked day between the first and the last selected day. */
   function fillPeriod() {
+    if (picked.size < 2) return;
     const sorted = [...picked].sort();
-    if (sorted.length < 2) return;
     const next = new Set(picked);
-    const end = sorted[sorted.length - 1];
-    for (let d = sorted[0], n = 0; d <= end && n < 400; d = addDaysStr(d, 1), n++) {
+    for (const d of rangeDays(sorted[0], sorted[sorted.length - 1])) {
       if (!isDayLocked(d, ctx)) next.add(d);
     }
-    setPicked(next);
+    setSelection(next);
+    resetRange();
   }
 
   function startSelecting() {
@@ -172,46 +215,77 @@ export default function Calendar({
 
   function stopSelecting() {
     setSelecting(false);
-    setPicked(new Set());
+    setSelection(new Set());
+    resetRange();
     setMoreOpen(false);
+  }
+
+  function clearSelection() {
+    setSelection(new Set());
+    resetRange();
   }
 
   function apply(status: BulkStatus) {
     actions.bulkStatus([...picked].sort(), status);
-    setPicked(new Set());
+    setSelection(new Set());
+    resetRange();
     setMoreOpen(false);
   }
 
-  function onDayTap(d: string) {
-    if (selecting) toggle(d);
-    else setSelected(d);
+  function onDayTap(d: string, shiftKey = false) {
+    if (!selecting) {
+      setSelected(d);
+      return;
+    }
+    const anchor = anchorRef.current;
+    if (shiftKey && anchor && !isDayLocked(d, ctx)) selectRangeTo(d, anchor);
+    else toggle(d);
   }
 
   const n = picked.size;
   const pickedSorted = [...picked].sort();
-  const pickedSpan =
-    n === 0
-      ? ""
-      : n === 1
-        ? fmtDateShort(pickedSorted[0])
-        : `${fmtDateShort(pickedSorted[0])} – ${fmtDateShort(pickedSorted[n - 1])}`;
+  // The selection as periods ("4 nov – 6 nov, 10 nov"); the year is left out when it is the one shown.
+  const periodText = formatPeriods(daysToPeriods(picked), year);
+  const draftParsed = periodDraft === null ? null : parsePeriods(periodDraft, year);
+  const draftDays = draftParsed
+    ? periodsToDays(draftParsed.periods, (d) => isDayLocked(d, ctx))
+    : null;
+  // Gaps between the first and last selected day (what "Fyll period" would fill).
+  const hasGaps =
+    n >= 2 &&
+    rangeDays(pickedSorted[0], pickedSorted[n - 1]).some(
+      (d) => !picked.has(d) && !isDayLocked(d, ctx),
+    );
+
+  const periodError = draftParsed?.error ?? null;
+  const lockedInDraft = draftDays && !periodError ? draftDays.locked : 0;
+
+  function onPeriodInput(text: string) {
+    setPeriodDraft(text);
+    const parsed = parsePeriods(text, year);
+    if (parsed.error) return; // keep the selection until the text reads as periods
+    const { days } = periodsToDays(parsed.periods, (d) => isDayLocked(d, ctx));
+    setPicked(new Set(days));
+    resetRange(days.length > 0 ? days[days.length - 1] : null);
+  }
+
+  function onPeriodBlur() {
+    setPeriodFocused(false);
+    if (!draftParsed || draftParsed.error) return; // leave the text and its error for the user to fix
+    // Show the typed period if it is somewhere else than the month on screen.
+    const first = draftDays?.days[0];
+    if (first && !pickedSorted.some((d) => d.slice(0, 7) === monthKey)) {
+      const [y, m] = first.split("-").map(Number);
+      setYm({ year: y, month: m - 1 });
+    }
+    setPeriodDraft(null);
+  }
 
   return (
     <div className="pc-fade pt-2">
       <div className="flex items-center justify-between gap-2 mb-4">
         <h1 className="text-[28px] font-extrabold tracking-tight">Kalender</h1>
         <div className="flex items-center gap-2">
-          <button
-            onClick={selecting ? stopSelecting : startSelecting}
-            aria-pressed={selecting}
-            className={`pc-press px-3.5 py-1.5 rounded-full text-[12px] font-bold border transition-colors ${
-              selecting
-                ? "bg-pc-orange text-white border-pc-orange"
-                : "bg-pc-surface border-pc-line text-pc-ink"
-            }`}
-          >
-            {selecting ? "Klar" : "Välj"}
-          </button>
           <div className="flex bg-pc-surface border border-pc-line rounded-full p-0.5">
             {(["grid", "list"] as const).map((m) => (
               <button
@@ -232,13 +306,27 @@ export default function Calendar({
         <div className="contents lg:block lg:min-w-0">
           {selecting && (
             <div className="text-[13px] text-pc-muted font-medium leading-snug mb-3 -mt-1 lg:hidden">
-              Tryck på dagarna du vill markera och välj sedan status. Välj första och sista dagen
-              och tryck <span className="font-bold text-pc-ink">Fyll period</span> för en längre
-              frånvaro. Låsta dagar går inte att välja.
+              Tryck på dagarna du vill markera och välj sedan status. För en period: skriv den i
+              rutan, eller välj första och sista dagen och tryck{" "}
+              <span className="font-bold text-pc-ink">Fyll period</span> (med tangentbord: håll
+              Shift och klicka). Låsta dagar går inte att välja.
             </div>
           )}
 
           <Card className="!p-4">
+            {/* "Välj" lives with the calendar it acts on, not up with the view switch. */}
+            <button
+              onClick={selecting ? stopSelecting : startSelecting}
+              aria-pressed={selecting}
+              className={`pc-press inline-flex items-center gap-1.5 mb-3 pl-3 pr-3.5 py-1.5 rounded-full text-[12px] md:text-[13px] font-bold border transition-colors ${
+                selecting
+                  ? "bg-pc-orange text-white border-pc-orange"
+                  : "bg-pc-surface border-pc-line-strong text-pc-ink hover:bg-pc-peach"
+              }`}
+            >
+              <IconSelect className="w-4 h-4" />
+              {selecting ? "Klar" : "Välj dagar eller period"}
+            </button>
             <div className="flex items-center justify-between mb-3">
               <button
                 onClick={() => shift(-1)}
@@ -277,7 +365,9 @@ export default function Calendar({
                     </div>
                   ))}
                 </div>
-                <div className="grid grid-cols-7 gap-1 md:gap-1.5">
+                <div
+                  className={`grid grid-cols-7 gap-1 md:gap-1.5 ${selecting ? "select-none" : ""}`}
+                >
                   {cells.map((dateStr) => {
                     const ev = evs.get(dateStr) as DayEvaluation;
                     const inMonth = dateStr.slice(0, 7) === monthKey;
@@ -303,7 +393,7 @@ export default function Calendar({
                       <button
                         key={dateStr}
                         type="button"
-                        onClick={() => tappable && onDayTap(dateStr)}
+                        onClick={(e) => tappable && onDayTap(dateStr, e.shiftKey)}
                         aria-pressed={selecting && inMonth ? isPicked : undefined}
                         aria-label={`${dateStr}${ev.status === "missing" ? ", saknas" : ev.status === "unconfirmed" ? ", ej bekräftad" : ""}${isPicked ? ", vald" : ""}`}
                         className={`pc-cal-cell flex flex-col items-center justify-center rounded-xl md:rounded-2xl py-1.5 relative transition-colors ${
@@ -402,7 +492,7 @@ export default function Calendar({
                 Inga dagar att visa i {monthTitle(monthKey).toLowerCase()}.
               </div>
             ) : (
-              <div className="-mx-1">
+              <div className={`-mx-1 ${selecting ? "select-none" : ""}`}>
                 {listDays.map((d) => {
                   const ev = evOf(d);
                   const abs = ev.normMin > 0 ? getAbsencesForDate(ctx.absences, d) : [];
@@ -412,7 +502,7 @@ export default function Calendar({
                   return (
                     <button
                       key={d}
-                      onClick={() => !dayLocked && onDayTap(d)}
+                      onClick={(e) => !dayLocked && onDayTap(d, e.shiftKey)}
                       aria-pressed={selecting ? isPicked : undefined}
                       className={`w-full flex items-center gap-2 px-1 py-2.5 border-t border-pc-line first:border-t-0 text-left ${
                         dayLocked ? "opacity-40 cursor-not-allowed" : quiet ? "opacity-60" : ""
@@ -524,38 +614,78 @@ export default function Calendar({
           {selecting && (
             <div className="sticky bottom-0 z-10 pb-3 pt-1 lg:static lg:order-first lg:pt-0">
               <div className="bg-pc-surface border border-pc-line rounded-[22px] p-3 shadow-[0_10px_30px_-10px_rgba(45,23,23,0.35)]">
-                <div className="flex items-center justify-between gap-2 mb-2.5 min-h-[20px]">
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-extrabold">
-                      {n === 0 ? "Inga dagar valda" : `${dagar(n)} valda`}
-                    </div>
-                    {n > 0 ? (
-                      <div className="text-[11px] text-pc-muted font-semibold truncate first-letter:uppercase">
-                        {pickedSpan}
-                      </div>
-                    ) : (
-                      // From lg the hint above the month moves here, so the grid keeps its height.
-                      <div className="hidden lg:block text-[11px] text-pc-muted font-medium leading-snug mt-0.5">
-                        Tryck på dagar i kalendern. Välj första och sista dagen och tryck Fyll
-                        period för en längre frånvaro.
-                      </div>
-                    )}
+                <div className="flex items-center justify-between gap-2 mb-2 min-h-[20px]">
+                  <div className="text-[13px] font-extrabold">
+                    {n === 0 ? "Inga dagar valda" : `${dagar(n)} valda`}
                   </div>
                   <div className="flex gap-3 shrink-0">
-                    {n >= 2 && (
+                    {hasGaps && (
                       <button onClick={fillPeriod} className="text-[12px] font-bold text-pc-orange">
                         Fyll period
                       </button>
                     )}
                     {n > 0 && (
                       <button
-                        onClick={() => setPicked(new Set())}
+                        onClick={clearSelection}
                         className="text-[12px] font-bold text-pc-muted"
                       >
                         Avmarkera
                       </button>
                     )}
                   </div>
+                </div>
+                {/* Shows the selection as periods and takes periods typed in; either one updates the other. */}
+                <label
+                  htmlFor="cal-period"
+                  className="hidden lg:block text-[11px] font-bold text-pc-muted mb-1"
+                >
+                  Period (datum – datum)
+                </label>
+                <textarea
+                  id="cal-period"
+                  aria-label="Period (datum – datum)"
+                  value={periodDraft ?? periodText}
+                  rows={Math.min(
+                    4,
+                    Math.max(1, Math.ceil((periodDraft ?? periodText).length / 28)),
+                  )}
+                  placeholder="t.ex. 4/11–6/11, 10 nov"
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-invalid={periodError !== null && !periodFocused}
+                  onChange={(e) => onPeriodInput(e.target.value)}
+                  onFocus={() => setPeriodFocused(true)}
+                  onBlur={onPeriodBlur}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  className={`block w-full resize-none rounded-[12px] border bg-pc-apricot px-3 py-2 text-[16px] md:text-[14px] leading-snug font-semibold text-pc-ink placeholder:text-pc-taupe placeholder:font-medium focus:outline-none focus:border-pc-orange ${
+                    periodError !== null && !periodFocused ? "border-red-400" : "border-pc-line"
+                  }`}
+                />
+                <div
+                  className={`text-[11px] leading-snug font-medium mt-1 mb-2.5 ${
+                    (periodError !== null && !periodFocused) || lockedInDraft > 0
+                      ? ""
+                      : "hidden lg:block"
+                  }`}
+                >
+                  {periodError !== null && !periodFocused ? (
+                    <span className="text-red-500">{periodError}</span>
+                  ) : lockedInDraft > 0 ? (
+                    <span className="text-amber-700">
+                      {dagar(lockedInDraft)} i låst månad ingår inte.
+                    </span>
+                  ) : (
+                    // Only from lg: below that the hint above the calendar says the same.
+                    <span className="text-pc-muted">
+                      Skriv perioder som 4/11–6/11, 10 nov eller markera i kalendern. Håll Shift och
+                      klicka för att välja en period.
+                    </span>
+                  )}
                 </div>
                 <div className="grid grid-cols-3 min-[480px]:grid-cols-6 lg:grid-cols-3 gap-1.5">
                   <BulkButton
