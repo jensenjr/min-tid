@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { ABSENCE_META } from "../components/AbsenceModal";
 import DaySheet from "../components/DaySheet";
 import { StatusChip } from "../components/dayUi";
@@ -13,7 +13,8 @@ import {
   fmtSignedDuration,
   getAbsencesForDate,
 } from "../lib/days";
-import { fmtDateShort, monthName, monthTitle } from "../lib/format";
+import { fmtDateShort, monthName, monthTitle, weekLabel, weekOf } from "../lib/format";
+import { holidayOn, isRedDay } from "../lib/holidays";
 import {
   daysToPeriods,
   formatPeriods,
@@ -23,10 +24,15 @@ import {
 } from "../lib/period";
 import { addDaysStr } from "../lib/schedule";
 import { ymdLocal, todayLocal, monthRange } from "../lib/dates";
+import { Ico } from "../components/icons";
 import type { AbsenceCategory } from "../lib/types";
 import type { DayActions } from "./types";
 
 type Mode = "grid" | "list";
+
+/** Week-number column + Monday–Sunday, as in a Swedish almanac. */
+const GRID_COLS =
+  "grid grid-cols-[1.25rem_repeat(7,minmax(0,1fr))] md:grid-cols-[2rem_repeat(7,minmax(0,1fr))]";
 
 /** The quick buttons in the "Välj dagar" bar; everything else is under "Mer…". */
 const QUICK_ABSENCES: AbsenceCategory[] = ["sjuk", "vab", "semester", "flex"];
@@ -354,7 +360,13 @@ export default function Calendar({
 
             {mode === "grid" ? (
               <>
-                <div className="grid grid-cols-7 mb-1">
+                <div className={`${GRID_COLS} mb-1`}>
+                  <div
+                    className="text-center text-[10px] md:text-[12px] font-semibold text-pc-muted py-1 md:py-1.5"
+                    title="Veckonummer"
+                  >
+                    v.
+                  </div>
                   {["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"].map((d) => (
                     <div
                       key={d}
@@ -365,10 +377,8 @@ export default function Calendar({
                     </div>
                   ))}
                 </div>
-                <div
-                  className={`grid grid-cols-7 gap-1 md:gap-1.5 ${selecting ? "select-none" : ""}`}
-                >
-                  {cells.map((dateStr) => {
+                <div className={`${GRID_COLS} gap-1 md:gap-1.5 ${selecting ? "select-none" : ""}`}>
+                  {cells.map((dateStr, i) => {
                     const ev = evs.get(dateStr) as DayEvaluation;
                     const inMonth = dateStr.slice(0, 7) === monthKey;
                     const isToday = dateStr === todayS;
@@ -389,13 +399,26 @@ export default function Calendar({
                       ev.status !== "unconfirmed" &&
                       ev.status !== "ongoing";
                     const wmin = ev.workedMin;
-                    return (
+                    const holiday = holidayOn(dateStr);
+                    const red = isRedDay(dateStr);
+                    const weekCell =
+                      i % 7 === 0 ? (
+                        <div
+                          key={`w${dateStr}`}
+                          className="self-center text-center text-[10px] md:text-[12px] font-medium text-pc-muted tabular-nums"
+                        >
+                          {weekOf(dateStr)}
+                        </div>
+                      ) : null;
+                    return [
+                      weekCell,
                       <button
                         key={dateStr}
+                        title={holiday?.name}
                         type="button"
                         onClick={(e) => tappable && onDayTap(dateStr, e.shiftKey)}
                         aria-pressed={selecting && inMonth ? isPicked : undefined}
-                        aria-label={`${dateStr}${ev.status === "missing" ? ", saknas" : ev.status === "unconfirmed" ? ", ej bekräftad" : ""}${isPicked ? ", vald" : ""}`}
+                        aria-label={`${dateStr}${holiday ? `, ${holiday.name}` : ""}${ev.status === "missing" ? ", saknas" : ev.status === "unconfirmed" ? ", ej bekräftad" : ""}${isPicked ? ", vald" : ""}`}
                         className={`pc-cal-cell flex flex-col items-center justify-center rounded-xl md:rounded-2xl py-1.5 relative transition-colors ${
                           !inMonth
                             ? "opacity-25 cursor-default"
@@ -404,7 +427,7 @@ export default function Calendar({
                               : "cursor-pointer"
                         } ${inMonth && !isPicked ? ringClass(ev.status) : ""} ${
                           isPicked
-                            ? "bg-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.55)]"
+                            ? "bg-pc-orange"
                             : isToday && inMonth
                               ? "bg-pc-orange/10"
                               : inMonth && (ev.workedMin > 0 || abs.length > 0)
@@ -420,13 +443,22 @@ export default function Calendar({
                               ? "#fff"
                               : isToday
                                 ? "var(--color-pc-orange, var(--pc-orange))"
-                                : !inMonth
-                                  ? "var(--pc-taupe)"
-                                  : "var(--pc-ink)",
+                                : red
+                                  ? "var(--pc-danger)"
+                                  : !inMonth
+                                    ? "var(--pc-taupe)"
+                                    : "var(--pc-ink)",
                           }}
                         >
                           {new Date(dateStr + "T12:00:00").getDate()}
                         </span>
+                        {inMonth && holiday && (
+                          <span
+                            className={`hidden lg:block max-w-full truncate px-1 text-[10px] leading-none mt-1 ${isPicked ? "text-white/85" : holiday.red ? "text-red-600" : "text-pc-muted"}`}
+                          >
+                            {holiday.name}
+                          </span>
+                        )}
                         {showHours && (
                           <span
                             className={`text-[9px] md:text-[11px] lg:text-[12px] font-medium leading-none mt-0.5 md:mt-1 ${isPicked ? "text-white/85" : "text-pc-muted"}`}
@@ -437,7 +469,7 @@ export default function Calendar({
                         )}
                         {inMonth && abs.length > 0 && ev.workedMin === 0 && (
                           <span className="text-[9px] md:text-[13px] lg:text-[15px] leading-none mt-0.5 md:mt-1">
-                            {ABSENCE_META[abs[0].category].emoji}
+                            <Ico name={ABSENCE_META[abs[0].category].icon} />
                           </span>
                         )}
                         {dot && (
@@ -445,8 +477,8 @@ export default function Calendar({
                             className={`absolute bottom-0.5 md:bottom-1.5 w-1.5 h-1.5 md:w-2 md:h-2 rounded-full ${dot}`}
                           />
                         )}
-                      </button>
-                    );
+                      </button>,
+                    ];
                   })}
                 </div>
 
@@ -476,6 +508,12 @@ export default function Calendar({
                       ),
                       label: "Låst månad",
                     },
+                    {
+                      node: (
+                        <span className="text-[11px] font-bold text-red-600 leading-none">6</span>
+                      ),
+                      label: "Röd dag",
+                    },
                   ].map(({ node, label }) => (
                     <div key={label} className="flex items-center gap-1.5">
                       {node}
@@ -488,63 +526,84 @@ export default function Calendar({
               </>
             ) : listDays.length === 0 ? (
               <div className="text-center text-pc-muted py-12 text-[14px]">
-                <div className="text-4xl mb-3 opacity-40">📋</div>
+                <div className="mb-3 text-pc-muted">
+                  <Ico name="calendar" className="w-9 h-9" />
+                </div>
                 Inga dagar att visa i {monthTitle(monthKey).toLowerCase()}.
               </div>
             ) : (
               <div className={`-mx-1 ${selecting ? "select-none" : ""}`}>
-                {listDays.map((d) => {
+                {listDays.map((d, i) => {
                   const ev = evOf(d);
+                  const holiday = holidayOn(d);
+                  const newWeek = i === 0 || weekOf(listDays[i - 1]) !== weekOf(d);
                   const abs = ev.normMin > 0 ? getAbsencesForDate(ctx.absences, d) : [];
                   const isPicked = picked.has(d);
                   const dayLocked = selecting && isDayLocked(d, ctx);
                   const quiet = selecting && ev.status === "off" && ev.workedMin === 0;
                   return (
-                    <button
-                      key={d}
-                      onClick={(e) => !dayLocked && onDayTap(d, e.shiftKey)}
-                      aria-pressed={selecting ? isPicked : undefined}
-                      className={`w-full flex items-center gap-2 px-1 py-2.5 border-t border-pc-line first:border-t-0 text-left ${
-                        dayLocked ? "opacity-40 cursor-not-allowed" : quiet ? "opacity-60" : ""
-                      }`}
-                    >
-                      {selecting && (
-                        <span
-                          className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center text-[11px] font-extrabold ${
-                            isPicked
-                              ? "bg-pc-orange border-pc-orange text-white"
-                              : "border-pc-line-strong text-transparent"
-                          }`}
-                          aria-hidden
-                        >
-                          ✓
-                        </span>
+                    <Fragment key={d}>
+                      {newWeek && (
+                        <div className="px-1 pt-3 pb-1 text-[12px] font-semibold text-pc-muted first:pt-0">
+                          {weekLabel(d, true).replace(/^v/, "V")}
+                        </div>
                       )}
-                      <span className="w-[88px] shrink-0 text-[13px] font-bold capitalize">
-                        {fmtDateShort(d)}
-                      </span>
-                      <span className="flex-1 min-w-0 flex items-center gap-1.5">
-                        {!quiet && <StatusChip status={ev.status} />}
-                        {quiet && (
-                          <span className="text-[12px] text-pc-muted font-semibold">Ledig</span>
-                        )}
-                        {abs.length > 0 && (
-                          <span className="text-[13px]">{ABSENCE_META[abs[0].category].emoji}</span>
-                        )}
-                      </span>
-                      <span className="text-right shrink-0">
-                        <span className="block text-[13px] font-extrabold tabular-nums">
-                          {ev.workedMin > 0 ? fmtDuration(ev.workedMin) : "–"}
-                        </span>
-                        {ev.flexDelta !== 0 && (
+                      <button
+                        onClick={(e) => !dayLocked && onDayTap(d, e.shiftKey)}
+                        aria-pressed={selecting ? isPicked : undefined}
+                        className={`w-full flex items-center gap-2 px-1 py-2.5 border-t border-pc-line first:border-t-0 text-left ${
+                          dayLocked ? "opacity-40 cursor-not-allowed" : quiet ? "opacity-60" : ""
+                        }`}
+                      >
+                        {selecting && (
                           <span
-                            className={`block text-[10px] font-bold tabular-nums ${ev.flexDelta > 0 ? "text-green-600" : "text-red-500"}`}
+                            className={`w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center text-[11px] font-extrabold ${
+                              isPicked
+                                ? "bg-pc-orange border-pc-orange text-white"
+                                : "border-pc-line-strong text-transparent"
+                            }`}
+                            aria-hidden
                           >
-                            {fmtSignedDuration(ev.flexDelta)}
+                            <Ico name="check" className="w-3.5 h-3.5" />
                           </span>
                         )}
-                      </span>
-                    </button>
+                        <span
+                          className={`w-[88px] shrink-0 text-[13px] font-bold capitalize ${isRedDay(d) ? "text-red-600" : ""}`}
+                        >
+                          {fmtDateShort(d)}
+                        </span>
+                        <span className="flex-1 min-w-0 flex items-center gap-1.5">
+                          {!quiet && <StatusChip status={ev.status} />}
+                          {quiet && (
+                            <span className="text-[12px] text-pc-muted font-semibold">Ledig</span>
+                          )}
+                          {abs.length > 0 && (
+                            <span className="text-[13px]">
+                              <Ico name={ABSENCE_META[abs[0].category].icon} />
+                            </span>
+                          )}
+                          {holiday && (
+                            <span
+                              className={`text-[12px] font-medium truncate ${holiday.red ? "text-red-600" : "text-pc-muted"}`}
+                            >
+                              {holiday.name}
+                            </span>
+                          )}
+                        </span>
+                        <span className="text-right shrink-0">
+                          <span className="block text-[13px] font-extrabold tabular-nums">
+                            {ev.workedMin > 0 ? fmtDuration(ev.workedMin) : "–"}
+                          </span>
+                          {ev.flexDelta !== 0 && (
+                            <span
+                              className={`block text-[10px] font-bold tabular-nums ${ev.flexDelta > 0 ? "text-green-600" : "text-red-500"}`}
+                            >
+                              {fmtSignedDuration(ev.flexDelta)}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </Fragment>
                   );
                 })}
               </div>
@@ -554,7 +613,7 @@ export default function Calendar({
 
         <div className="contents lg:sticky lg:top-2 lg:flex lg:flex-col">
           {locked ? (
-            <div className="rounded-[20px] bg-amber-50 border border-amber-200 p-4 mb-4">
+            <div className="rounded-[16px] bg-amber-50 border border-amber-200 p-4 mb-4">
               <div className="flex items-center gap-2 text-[13px] font-semibold text-amber-800">
                 <IconLock className="w-4 h-4 shrink-0" />
                 {monthTitle(monthKey)} är bekräftad och låst.
@@ -613,7 +672,7 @@ export default function Calendar({
 
           {selecting && (
             <div className="sticky bottom-0 z-10 pb-3 pt-1 lg:static lg:order-first lg:pt-0">
-              <div className="bg-pc-surface border border-pc-line rounded-[22px] p-3 shadow-[0_10px_30px_-10px_rgba(45,23,23,0.35)]">
+              <div className="bg-pc-surface border border-pc-line rounded-[16px] p-3 shadow-[0_10px_30px_-10px_rgba(45,23,23,0.35)]">
                 <div className="flex items-center justify-between gap-2 mb-2 min-h-[20px]">
                   <div className="text-[13px] font-extrabold">
                     {n === 0 ? "Inga dagar valda" : `${dagar(n)} valda`}
@@ -689,7 +748,7 @@ export default function Calendar({
                 </div>
                 <div className="grid grid-cols-3 min-[480px]:grid-cols-6 lg:grid-cols-3 gap-1.5">
                   <BulkButton
-                    emoji="✓"
+                    icon={<Ico name="check" />}
                     label="OK"
                     disabled={n === 0}
                     onClick={() => apply({ kind: "ok" })}
@@ -697,14 +756,14 @@ export default function Calendar({
                   {QUICK_ABSENCES.map((c) => (
                     <BulkButton
                       key={c}
-                      emoji={ABSENCE_META[c].emoji}
+                      icon={<Ico name={ABSENCE_META[c].icon} />}
                       label={ABSENCE_META[c].label}
                       disabled={n === 0}
                       onClick={() => apply({ kind: "absence", category: c })}
                     />
                   ))}
                   <BulkButton
-                    emoji="⋯"
+                    icon={<Ico name="dots" />}
                     label="Mer"
                     disabled={n === 0}
                     onClick={() => setMoreOpen(true)}
@@ -726,7 +785,7 @@ export default function Calendar({
           onClick={() => apply({ kind: "ok" })}
           className="pc-press w-full mb-3 py-3 rounded-[14px] bg-green-50 border border-green-200 text-green-700 font-bold text-[14px]"
         >
-          ✓ OK – arbetat enligt schema
+          <Ico name="check" /> OK – arbetat enligt schema
         </button>
         <div className="grid grid-cols-3 gap-2 mb-4">
           {(Object.keys(ABSENCE_META) as AbsenceCategory[]).map((c) => (
@@ -735,7 +794,9 @@ export default function Calendar({
               onClick={() => apply({ kind: "absence", category: c })}
               className="pc-press py-2.5 px-2 rounded-[14px] text-[12px] font-bold border bg-pc-apricot border-pc-line text-pc-ink flex flex-col items-center gap-1"
             >
-              <span className="text-[18px] leading-none">{ABSENCE_META[c].emoji}</span>
+              <span className="text-[18px] leading-none">
+                <Ico name={ABSENCE_META[c].icon} />
+              </span>
               <span className="leading-tight text-center">{ABSENCE_META[c].label}</span>
             </button>
           ))}
@@ -786,12 +847,12 @@ export default function Calendar({
 }
 
 function BulkButton({
-  emoji,
+  icon,
   label,
   disabled,
   onClick,
 }: {
-  emoji: string;
+  icon: React.ReactNode;
   label: string;
   disabled: boolean;
   onClick: () => void;
@@ -802,7 +863,7 @@ function BulkButton({
       disabled={disabled}
       className="pc-press py-2 rounded-[14px] border bg-pc-apricot border-pc-line text-pc-ink flex flex-col items-center gap-0.5 disabled:opacity-40"
     >
-      <span className="text-[16px] leading-none font-extrabold">{emoji}</span>
+      <span className="text-[16px] leading-none">{icon}</span>
       <span className="text-[10px] min-[400px]:text-[11px] font-bold leading-tight max-w-full truncate px-0.5">
         {label}
       </span>

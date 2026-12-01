@@ -325,19 +325,19 @@ export function buildShareText(
 ): string {
   const { rows, totals } = report;
   const lines: string[] = [
-    `⏱ Tidrapport${opts.name ? " – " + opts.name : ""}`,
-    `📅 ${opts.periodLabel}\n`,
+    `Tidrapport${opts.name ? " – " + opts.name : ""}`,
+    `Period: ${opts.periodLabel}\n`,
   ];
 
   if (totals.unconfirmedDays.length > 0) {
     const n = totals.unconfirmedDays.length;
     lines.push(
-      `⚠ ${n} ${n === 1 ? "dag är" : "dagar är"} inte bekräftade och räknas enligt schema.\n`,
+      `Obs: ${n} ${n === 1 ? "dag är" : "dagar är"} inte bekräftade och räknas enligt schema.\n`,
     );
   }
   if (totals.missingDays.length > 0) {
     const n = totals.missingDays.length;
-    lines.push(`⚠ ${n} ${n === 1 ? "dag saknas" : "dagar saknas"} (ingen registrering).\n`);
+    lines.push(`Obs: ${n} ${n === 1 ? "dag saknas" : "dagar saknas"} (ingen registrering).\n`);
   }
   if (rows.length === 0) lines.push("Inga registreringar i perioden.");
 

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { type ScheduleSource, getEffectiveDayConfig, netDayMin } from "../lib/schedule";
 import { type VacationState, vacationWarning } from "../lib/vacation";
 import { todayLocal } from "../lib/dates";
+import { Ico, type IconName } from "./icons";
 
 export type AbsenceCategory =
   | "sjuk"
@@ -25,22 +26,22 @@ export type AbsenceEntry = {
   manual: true;
 };
 
-export const ABSENCE_META: Record<AbsenceCategory, { emoji: string; label: string }> = {
-  sjuk: { emoji: "🤒", label: "Sjuk" },
-  vab: { emoji: "👶", label: "VAB" },
-  semester: { emoji: "✈️", label: "Semester" },
-  foraldraledighet: { emoji: "👨‍👩‍👧", label: "Föräldraledighet" },
-  friskard: { emoji: "💪", label: "Friskvård" },
-  tjansteledighet: { emoji: "💼", label: "Tjänsteledighet" },
-  obetald: { emoji: "💸", label: "Obetald ledighet" },
-  overtid_betald: { emoji: "💰", label: "Övertid (betald)" },
-  flex: { emoji: "⏰", label: "Flex" },
-  helgdag: { emoji: "🏖️", label: "Helgdag (röd dag)" },
+export const ABSENCE_META: Record<AbsenceCategory, { icon: IconName; label: string }> = {
+  sjuk: { icon: "temperature", label: "Sjuk" },
+  vab: { icon: "baby", label: "VAB" },
+  semester: { icon: "plane", label: "Semester" },
+  foraldraledighet: { icon: "users", label: "Föräldraledighet" },
+  friskard: { icon: "run", label: "Friskvård" },
+  tjansteledighet: { icon: "briefcase", label: "Tjänsteledighet" },
+  obetald: { icon: "coinOff", label: "Obetald ledighet" },
+  overtid_betald: { icon: "coins", label: "Övertid (betald)" },
+  flex: { icon: "hourglass", label: "Flex" },
+  helgdag: { icon: "flag", label: "Helgdag (röd dag)" },
 };
 
 const CATEGORIES = Object.entries(ABSENCE_META) as [
   AbsenceCategory,
-  { emoji: string; label: string },
+  { icon: IconName; label: string },
 ][];
 
 function todayStr() {
@@ -160,7 +161,7 @@ export default function AbsenceModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -176,9 +177,7 @@ export default function AbsenceModal({
         </div>
 
         {/* Category grid */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-3">
-          Typ
-        </div>
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-3">Typ</div>
         <div className="grid grid-cols-3 gap-2 mb-5">
           {CATEGORIES.map(([key, meta]) => (
             <button
@@ -186,11 +185,13 @@ export default function AbsenceModal({
               onClick={() => setCategory(key)}
               className={`py-2.5 px-2 rounded-[14px] text-[12px] font-bold border transition-colors flex flex-col items-center gap-1 ${
                 category === key
-                  ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                  ? "bg-pc-orange text-white border-pc-orange"
                   : "bg-(--pc-apricot) border-(--pc-line) text-(--pc-ink)"
               }`}
             >
-              <span className="text-[18px] leading-none">{meta.emoji}</span>
+              <span className="text-[18px] leading-none">
+                <Ico name={meta.icon} />
+              </span>
               <span className="leading-tight text-center">{meta.label}</span>
             </button>
           ))}
@@ -199,9 +200,7 @@ export default function AbsenceModal({
         {/* Dates */}
         <div className="flex flex-col gap-3 mb-4">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-              Startdatum
-            </div>
+            <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Startdatum</div>
             <input
               type="date"
               value={startDate}
@@ -225,9 +224,7 @@ export default function AbsenceModal({
             />
           </div>
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-              Slutdatum
-            </div>
+            <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Slutdatum</div>
             <input
               type="date"
               value={endDate}
@@ -251,16 +248,14 @@ export default function AbsenceModal({
         </div>
 
         {/* Duration */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-          Tid
-        </div>
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Tid</div>
         <div className="flex gap-2 mb-4">
           <button
             type="button"
             onClick={() => setFullDay(true)}
             className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
               fullDay
-                ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                ? "bg-pc-orange text-white border-pc-orange"
                 : "bg-(--pc-apricot) border-(--pc-line) text-(--pc-ink)"
             }`}
           >
@@ -271,7 +266,7 @@ export default function AbsenceModal({
             onClick={() => setFullDay(false)}
             className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
               !fullDay
-                ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                ? "bg-pc-orange text-white border-pc-orange"
                 : "bg-(--pc-apricot) border-(--pc-line) text-(--pc-ink)"
             }`}
           >
@@ -280,7 +275,7 @@ export default function AbsenceModal({
         </div>
         {!fullDay && (
           <>
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+            <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">
               Snabbval{" "}
               <span className="normal-case font-medium tracking-normal text-(--pc-taupe)">
                 (av {refHours.toString().replace(".", ",")} h)
@@ -297,7 +292,7 @@ export default function AbsenceModal({
                     onClick={() => applyPreset(pct)}
                     className={`py-2 rounded-[12px] text-[12px] font-bold border transition-colors ${
                       active
-                        ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                        ? "bg-pc-orange text-white border-pc-orange"
                         : "bg-(--pc-apricot) border-(--pc-line) text-(--pc-ink)"
                     }`}
                   >
@@ -306,7 +301,7 @@ export default function AbsenceModal({
                 );
               })}
             </div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+            <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">
               Antal timmar{" "}
               <span className="normal-case font-medium tracking-normal text-(--pc-taupe)">
                 (per dag)
@@ -336,7 +331,7 @@ export default function AbsenceModal({
         )}
 
         {/* Note */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">
           Anteckning{" "}
           <span className="normal-case font-medium tracking-normal text-(--pc-taupe)">
             (valfri)
@@ -373,7 +368,7 @@ export default function AbsenceModal({
 
         {vacWarning && (
           <div className="text-pc-orange-deep text-[13px] mb-3 font-semibold">
-            ⚠️ {vacWarning} Du kan spara ändå.
+            <Ico name="alert" /> {vacWarning} Du kan spara ändå.
           </div>
         )}
         {err && <div className="text-red-600 text-[13px] mb-3 font-semibold">{err}</div>}
@@ -402,7 +397,7 @@ export default function AbsenceModal({
               color: "white",
               fontWeight: 700,
               fontSize: "15px",
-              boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+              boxShadow: "none",
             }}
           >
             Spara

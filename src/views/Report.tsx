@@ -14,6 +14,7 @@ import {
 import { todayLocal } from "../lib/dates";
 import type { ExpenseEntry } from "../lib/types";
 import { type ReportSlots, renderSlot } from "./types";
+import { Ico } from "../components/icons";
 
 type PeriodType = "month" | "range";
 
@@ -139,7 +140,7 @@ export default function Report({
   const seg = (active: boolean) =>
     `flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
       active
-        ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+        ? "bg-pc-orange text-white border-pc-orange"
         : "bg-pc-surface border-pc-line text-pc-ink"
     }`;
   const outlineBtn =
@@ -221,9 +222,7 @@ export default function Report({
       {/* Totals */}
       <Card>
         <div className="flex items-baseline justify-between mb-1">
-          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-pc-muted">
-            {period.label}
-          </div>
+          <div className="text-[12px] font-semibold text-pc-muted">{period.label}</div>
           <div className="text-[12px] font-semibold text-pc-muted">
             {totals.workedDays} {totals.workedDays === 1 ? "dag" : "dagar"}
           </div>
@@ -296,9 +295,7 @@ export default function Report({
       <div id="report-expenses" className="scroll-mt-2" />
       <Card>
         <div className="flex items-baseline justify-between mb-3">
-          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-pc-muted">
-            Utlägg
-          </div>
+          <div className="text-[12px] font-semibold text-pc-muted">Utlägg</div>
           <div className="text-[13px] font-extrabold tabular-nums">
             {expenseTotal} <span className="text-pc-muted font-bold">kr</span>
           </div>
@@ -328,11 +325,17 @@ export default function Report({
                         key={e.id}
                         className="flex items-center gap-3 py-2 border-t border-pc-line first:border-t-0"
                       >
-                        <span className="text-[20px] leading-none shrink-0">{meta.emoji}</span>
+                        <span className="text-[20px] leading-none shrink-0">
+                          <Ico name={meta.icon} />
+                        </span>
                         <div className="flex-1 min-w-0">
                           <div className="font-bold text-[14px] flex items-center gap-1.5">
                             {meta.label}
-                            {e.hasReceipt && <span title="Kvitto att bifoga">🧾</span>}
+                            {e.hasReceipt && (
+                              <span title="Kvitto att bifoga" className="text-pc-muted">
+                                <Ico name="receipt" />
+                              </span>
+                            )}
                           </div>
                           {e.note && (
                             <div className="text-[12px] text-pc-muted font-medium truncate">
@@ -359,7 +362,8 @@ export default function Report({
         )}
         {receipts.length > 0 && (
           <div className="mt-3 text-[12px] text-amber-700 font-semibold">
-            🧾 {receipts.length} {receipts.length === 1 ? "kvitto" : "kvitton"} att bifoga
+            <Ico name="receipt" /> {receipts.length} {receipts.length === 1 ? "kvitto" : "kvitton"}{" "}
+            att bifoga
           </div>
         )}
         <button
@@ -372,12 +376,10 @@ export default function Report({
 
       {/* Export */}
       <Card>
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-pc-muted mb-3">
-          Exportera
-        </div>
+        <div className="text-[12px] font-semibold text-pc-muted mb-3">Exportera</div>
         <button
           onClick={generate}
-          className="pc-press w-full py-4 rounded-[18px] bg-pc-orange text-white font-bold text-[15px] shadow-[0_8px_20px_-8px_rgb(var(--pc-orange-rgb)/0.6)]"
+          className="pc-press w-full py-4 rounded-[14px] bg-pc-orange text-white font-bold text-[15px]"
         >
           Skapa textrapport
         </button>
@@ -387,12 +389,12 @@ export default function Report({
             <textarea
               readOnly
               value={text}
-              className="w-full min-h-[240px] border border-pc-line rounded-[18px] p-4 text-[12px] leading-[1.7] bg-pc-surface text-pc-ink resize-none outline-none"
+              className="w-full min-h-[240px] border border-pc-line rounded-[14px] p-4 text-[12px] leading-[1.7] bg-pc-surface text-pc-ink resize-none outline-none"
               style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}
             />
             <div className="grid grid-cols-2 gap-3 mt-3">
               <button onClick={copy} className={outlineBtn}>
-                {copied ? "✓ Kopierat!" : "Kopiera text"}
+                {copied ? "Kopierat" : "Kopiera text"}
               </button>
               <button onClick={shareText} className={outlineBtn}>
                 Dela text
@@ -415,12 +417,14 @@ export default function Report({
         {excelButton && <div className="mt-3">{excelButton}</div>}
 
         {receipts.length > 0 && (
-          <div className="mt-4 bg-amber-50 border border-amber-200 rounded-[18px] p-4">
-            <div className="font-bold text-[14px] text-amber-800 mb-2">⚠️ Kvitton att bifoga</div>
+          <div className="mt-4 bg-amber-50 border border-amber-200 rounded-[14px] p-4">
+            <div className="font-bold text-[14px] text-amber-800 mb-2">
+              <Ico name="alert" /> Kvitton att bifoga
+            </div>
             <div className="space-y-1">
               {receipts.map((e) => (
                 <div key={e.id} className="text-[13px] text-amber-700 font-medium">
-                  • {EXPENSE_META[e.category].emoji} {EXPENSE_META[e.category].label} — {e.date}
+                  • {EXPENSE_META[e.category].label} — {e.date}
                   {e.amount != null ? ` — ${e.amount} kr` : ""}
                 </div>
               ))}

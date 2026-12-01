@@ -4,6 +4,7 @@ import { syncChangeSecret, syncSendPhoneCode, syncVerifyPhone, SYNC_PHONE_KEY } 
 import { explainSyncError, type SyncFailure } from "../lib/syncDiagnostics";
 import { useDebugMode } from "../lib/debugMode";
 import SyncDebugPanel from "./SyncDebugPanel";
+import { Ico } from "./icons";
 
 export type SettingsResult = {
   name: string;
@@ -211,7 +212,7 @@ export default function SettingsModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-5 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-5 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -269,9 +270,7 @@ export default function SettingsModal({
         </label>
 
         {/* Automation */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2 mt-2">
-          Automatisering
-        </div>
+        <div className="text-[12px] font-semibold text-pc-muted mb-2 mt-2">Automatisering</div>
         <button
           onClick={onOpenAutomation}
           style={{
@@ -293,7 +292,9 @@ export default function SettingsModal({
             gap: "8px",
           }}
         >
-          <span>⚡</span>
+          <span className="text-pc-orange-deep">
+            <Ico name="bolt" className="w-5 h-5" />
+          </span>
           <div>
             <div className="font-bold text-[13px]">Automatisera in/ut-checkning</div>
             <div className="text-[11px] text-(--pc-taupe) font-medium">
@@ -303,19 +304,21 @@ export default function SettingsModal({
         </button>
 
         {/* Sync */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-          Synkronisering
-        </div>
+        <div className="text-[12px] font-semibold text-pc-muted mb-2">Synkronisering</div>
         {syncToken ? (
           <>
             {/* Status card */}
             <div className="bg-(--pc-apricot) border border-(--pc-line) rounded-[16px] px-4 py-3 mb-3 flex items-center gap-3">
               <span className="text-[20px] leading-none shrink-0">
-                {syncStatus === "syncing" || syncStatus === "pulling"
-                  ? "⏳"
-                  : syncStatus === "error"
-                    ? "⚠️"
-                    : "☁️"}
+                <Ico
+                  name={
+                    syncStatus === "syncing" || syncStatus === "pulling"
+                      ? "loader"
+                      : syncStatus === "error"
+                        ? "alert"
+                        : "cloud"
+                  }
+                />
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-[13px] font-bold text-(--pc-ink) leading-tight">
@@ -368,7 +371,9 @@ export default function SettingsModal({
                   onClick={() => setShowSyncHelp((v) => !v)}
                   className="w-full px-4 py-3 flex items-center gap-2 text-left"
                 >
-                  <span className="text-[16px]">⚠️</span>
+                  <span className="text-[16px]">
+                    <Ico name="alert" />
+                  </span>
                   <div className="flex-1">
                     <div
                       className="text-[13px] font-extrabold"
@@ -406,7 +411,7 @@ export default function SettingsModal({
                     </p>
 
                     <div
-                      className="text-[11px] font-bold uppercase tracking-[0.1em] mb-1.5"
+                      className="text-[12px] font-semibold mb-1.5"
                       style={{ color: "var(--pc-danger)" }}
                     >
                       Så löser du det
@@ -515,7 +520,9 @@ export default function SettingsModal({
             {/* PIN done banner */}
             {pinDone && (
               <div className="bg-green-50 border border-green-200 rounded-[14px] px-4 py-2.5 mb-3 flex items-center gap-2">
-                <span className="text-[16px]">✅</span>
+                <span className="text-[16px] text-green-600">
+                  <Ico name="checkCircle" />
+                </span>
                 <span className="text-[12px] font-semibold text-green-800">
                   Synk-koden uppdaterad.
                 </span>
@@ -550,7 +557,9 @@ export default function SettingsModal({
                 gap: "8px",
               }}
             >
-              <span>🔑</span>
+              <span>
+                <Ico name="key" />
+              </span>
               <div className="flex-1">
                 <div className="font-bold text-[13px]">Byt synk-kod</div>
                 <div className="text-[11px] text-(--pc-taupe) font-medium">
@@ -626,7 +635,9 @@ export default function SettingsModal({
             {/* Phone recovery */}
             <div className="border border-(--pc-line) rounded-[14px] px-4 py-3 mb-4">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[16px]">📱</span>
+                <span className="text-[16px]">
+                  <Ico name="mobile" />
+                </span>
                 <div className="font-bold text-[13px] text-(--pc-ink)">Återhämtningsnummer</div>
               </div>
               {phoneStep === "idle" && (
@@ -773,7 +784,9 @@ export default function SettingsModal({
               )}
               {phoneStep === "done" && (
                 <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[16px]">✅</span>
+                  <span className="text-[16px] text-green-600">
+                    <Ico name="checkCircle" />
+                  </span>
                   <span className="text-[12px] font-semibold text-green-800">
                     Nummer sparat ({syncPhone}).
                   </span>
@@ -834,7 +847,9 @@ export default function SettingsModal({
               gap: "8px",
             }}
           >
-            <span>☁️</span>
+            <span>
+              <Ico name="cloud" />
+            </span>
             <div>
               <div className="font-bold text-[13px]">Aktivera synkronisering</div>
               <div className="text-[11px] text-(--pc-taupe) font-medium">
@@ -869,7 +884,7 @@ export default function SettingsModal({
               color: "white",
               fontWeight: 700,
               fontSize: "15px",
-              boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+              boxShadow: "none",
             }}
           >
             Spara
@@ -885,11 +900,7 @@ export default function SettingsModal({
 }
 
 function SLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-      {children}
-    </div>
-  );
+  return <div className="text-[12px] font-semibold text-pc-muted mb-2">{children}</div>;
 }
 
 const INPUT: React.CSSProperties = {

@@ -10,6 +10,7 @@ import { REPORT_STYLES, reportStyle, reportStyleSummary } from "../lib/reportSty
 import type { ReportingMode } from "../lib/types";
 import { DEFAULT_BREAK_RULE, describeBreakRule, fmtDuration, type MinBreakRule } from "../lib/days";
 import type { MoreSlots } from "./types";
+import { Ico, type IconName } from "../components/icons";
 
 // Categories that are paid from the flex bank; every other category lowers the day's norm.
 const FLEX_CATEGORIES: AbsenceCategory[] = ["flex"];
@@ -93,7 +94,7 @@ function AbsenceRulesSheet({
 }) {
   const entries = Object.entries(ABSENCE_META) as [
     AbsenceCategory,
-    { emoji: string; label: string },
+    { icon: IconName; label: string },
   ][];
   return (
     <Sheet
@@ -123,16 +124,16 @@ function AbsenceRulesSheet({
         </li>
       </ul>
       <BreakRuleEditor rule={breakRule} onChange={onSetBreakRule} />
-      <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-        Kategorier
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted mb-2">Kategorier</div>
       <div className="rounded-[16px] border border-pc-line overflow-hidden mb-5">
         {entries.map(([key, meta]) => (
           <div
             key={key}
             className="flex items-center gap-3 px-4 py-2.5 border-t border-pc-line first:border-t-0"
           >
-            <span className="text-[18px] leading-none">{meta.emoji}</span>
+            <span className="text-[18px] leading-none">
+              <Ico name={meta.icon} />
+            </span>
             <span className="flex-1 text-[14px] font-bold">{meta.label}</span>
             <span className="text-[11px] font-bold text-pc-muted">
               {FLEX_CATEGORIES.includes(key) ? "Tas från flex" : "Minskar normen"}
@@ -178,7 +179,7 @@ function ReportStyleSheet({
               role="radio"
               aria-checked={on}
               onClick={() => onChange(o.key)}
-              className="pc-press w-full text-left rounded-[18px] px-4 py-3.5 flex items-start gap-3"
+              className="pc-press w-full text-left rounded-[14px] px-4 py-3.5 flex items-start gap-3"
               style={{
                 background: on ? "var(--pc-orange-tint)" : "var(--pc-apricot)",
                 border: on ? "2px solid var(--pc-orange)" : "2px solid var(--pc-line)",
@@ -186,9 +187,7 @@ function ReportStyleSheet({
             >
               <span className="text-[22px] leading-none mt-0.5 shrink-0">{o.icon}</span>
               <span className="flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted">
-                  {o.role}
-                </span>
+                <span className="block text-[12px] font-semibold text-pc-muted">{o.role}</span>
                 <span
                   className="block font-extrabold text-[15px] leading-tight mb-1"
                   style={{ color: on ? "var(--pc-orange-deep)" : "var(--pc-ink)" }}
@@ -231,14 +230,12 @@ function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         </p>
       </div>
 
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2 px-1">
-        Nytt i versionen
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted mb-2 px-1">Nytt i versionen</div>
       <div className="space-y-3 mb-3">
         {RELEASE_NOTES.map((r, i) => (
           <div
             key={r.version}
-            className={`rounded-[18px] border px-4 py-3 ${
+            className={`rounded-[14px] border px-4 py-3 ${
               i === 0 ? "border-pc-orange-line bg-pc-peach" : "border-pc-line bg-pc-apricot"
             }`}
           >
@@ -287,10 +284,8 @@ function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mb-5">
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2 px-1">
-        {title}
-      </div>
-      <div className="bg-pc-surface rounded-[22px] border border-pc-line shadow-[0_2px_12px_rgba(81,43,43,0.04)] overflow-hidden">
+      <div className="text-[12px] font-semibold text-pc-muted mb-2 px-1">{title}</div>
+      <div className="bg-pc-surface rounded-[16px] border border-pc-line overflow-hidden">
         {children}
       </div>
     </div>
@@ -345,7 +340,7 @@ export default function More(p: MoreProps) {
 
       <button
         onClick={p.onOpenProfile}
-        className="pc-press w-full flex items-center gap-3 bg-pc-surface rounded-[22px] border border-pc-line shadow-[0_2px_12px_rgba(81,43,43,0.04)] px-4 py-4 mb-5 text-left"
+        className="pc-press w-full flex items-center gap-3 bg-pc-surface rounded-[16px] border border-pc-line px-4 py-4 mb-5 text-left"
       >
         <span className="w-11 h-11 rounded-2xl bg-pc-orange text-white flex items-center justify-center font-extrabold text-[18px] shrink-0">
           {initial}
@@ -364,19 +359,19 @@ export default function More(p: MoreProps) {
         <div>
           <Group title="Tid och regler">
             <MoreRow
-              icon={reportStyle(p.mode).icon}
+              icon={<Ico name={reportStyle(p.mode).icon} />}
               title="Hur du rapporterar"
               subtitle={reportStyleSummary(p.mode)}
               onClick={() => setStyle(true)}
             />
             <MoreRow
-              icon="📅"
+              icon={<Ico name="calendar" />}
               title="Schema"
               subtitle="Arbetstider, rotation och perioder"
               onClick={p.onOpenSchedule}
             />
             <MoreRow
-              icon="📋"
+              icon={<Ico name="clipboard" />}
               title="Frånvaroregler"
               subtitle="Så räknas frånvaro, flex och lunch"
               onClick={() => setRules(true)}
@@ -387,7 +382,7 @@ export default function More(p: MoreProps) {
 
           <Group title="Data">
             <MoreRow
-              icon="🔒"
+              icon={<Ico name="lock" />}
               title="Synk och säkerhet"
               subtitle={
                 p.demo
@@ -405,7 +400,7 @@ export default function More(p: MoreProps) {
         <div>
           <Group title="Utseende">
             <MoreRow
-              icon="🎨"
+              icon={<Ico name="palette" />}
               title="Tema och färger"
               subtitle={appearanceSummary(look.theme, look.accent)}
               onClick={() => setAppearance(true)}
@@ -414,13 +409,13 @@ export default function More(p: MoreProps) {
 
           <Group title="Övrigt">
             <MoreRow
-              icon="⚡"
+              icon={<Ico name="bolt" />}
               title="Automatisering"
               subtitle="QR-koder, NFC-taggar och WiFi via Genvägar"
               onClick={p.onOpenAutomation}
             />
             <MoreRow
-              icon="ℹ️"
+              icon={<Ico name="info" />}
               title="Om appen"
               subtitle={`Version ${__APP_VERSION__}`}
               onClick={() => setAbout(true)}

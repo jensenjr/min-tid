@@ -109,7 +109,7 @@ export default function FlexBreakdownModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-5 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-5 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -139,9 +139,7 @@ export default function FlexBreakdownModal({
         </div>
 
         <div className="bg-pc-apricot rounded-2xl px-4 py-4 mb-5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-1">
-            Totalt
-          </div>
+          <div className="text-[12px] font-semibold text-pc-muted mb-1">Totalt</div>
           <div
             className={`text-[34px] font-extrabold tabular-nums tracking-tight leading-none ${totalColor}`}
           >
@@ -175,9 +173,7 @@ export default function FlexBreakdownModal({
             </div>
             <div className="grid grid-cols-2 gap-2 mb-3">
               <label className="block">
-                <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-1.5">
-                  Timmar
-                </span>
+                <span className="block text-[12px] font-semibold text-pc-muted mb-1.5">Timmar</span>
                 <input
                   inputMode="decimal"
                   placeholder="t.ex. 7,5"
@@ -187,9 +183,7 @@ export default function FlexBreakdownModal({
                 />
               </label>
               <label className="block">
-                <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-1.5">
-                  Datum
-                </span>
+                <span className="block text-[12px] font-semibold text-pc-muted mb-1.5">Datum</span>
                 <input
                   type="date"
                   value={date}
@@ -201,7 +195,7 @@ export default function FlexBreakdownModal({
               </label>
             </div>
             <label className="block mb-3">
-              <span className="block text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-1.5">
+              <span className="block text-[12px] font-semibold text-pc-muted mb-1.5">
                 Anteckning <span className="normal-case tracking-normal font-medium">(valfri)</span>
               </span>
               <input
@@ -250,9 +244,7 @@ export default function FlexBreakdownModal({
 
         {adjustments.length > 0 && (
           <>
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-              Manuella justeringar
-            </div>
+            <div className="text-[12px] font-semibold text-pc-muted mb-2">Manuella justeringar</div>
             <div className="mb-5">
               {[...adjustments].reverse().map((a) => (
                 <div
@@ -293,9 +285,7 @@ export default function FlexBreakdownModal({
           </>
         )}
 
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-3">
-          Senaste 12 veckorna
-        </div>
+        <div className="text-[12px] font-semibold text-pc-muted mb-3">Senaste 12 veckorna</div>
 
         {weeks.length === 0 ? (
           <div className="text-[13px] text-pc-muted text-center py-6">
@@ -335,7 +325,7 @@ export default function FlexBreakdownModal({
             color: "white",
             fontWeight: 700,
             fontSize: "15px",
-            boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+            boxShadow: "none",
             marginTop: "12px",
           }}
         >

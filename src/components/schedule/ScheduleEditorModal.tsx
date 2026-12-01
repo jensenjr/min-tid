@@ -17,11 +17,7 @@ import { ymdLocal } from "../../lib/dates";
 import RotationEditor from "./RotationEditor";
 
 function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-      {children}
-    </div>
-  );
+  return <div className="text-[12px] font-semibold text-pc-muted mb-2">{children}</div>;
 }
 
 // "Planera dagar" bottom sheet. Saving appends a new schedule period (valid from the
@@ -111,7 +107,7 @@ export default function ScheduleEditorModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-5 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-5 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           maxHeight: "92dvh",
@@ -152,7 +148,7 @@ export default function ScheduleEditorModal({
         />
 
         {count > 1 && (
-          <div className="mt-4 bg-pc-apricot rounded-[18px] px-4 py-3 border border-pc-line">
+          <div className="mt-4 bg-pc-apricot rounded-[14px] px-4 py-3 border border-pc-line">
             {thisWeek !== null && (
               <div className="text-[14px] font-extrabold text-pc-ink mb-2">
                 Den här veckan är vecka {thisWeek} av {count}
@@ -200,7 +196,7 @@ export default function ScheduleEditorModal({
               color: "white",
               fontWeight: 700,
               fontSize: "15px",
-              boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+              boxShadow: "none",
               opacity: dateValid ? 1 : 0.5,
             }}
           >

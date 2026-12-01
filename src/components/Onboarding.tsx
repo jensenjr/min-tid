@@ -23,6 +23,7 @@ import {
 } from "../lib/sync";
 import RecoveryKeySheet from "./RecoveryKeySheet";
 import TimeField from "./TimeField";
+import { Ico } from "./icons";
 
 export type OnboardingResult = {
   name: string;
@@ -159,7 +160,9 @@ export function WeekScheduleEditor({
     <div className="w-full space-y-2">
       {/* Lunch convention hint */}
       <div className="bg-pc-peach/60 border border-pc-line rounded-[14px] px-3 py-2 text-[12px] text-pc-ink leading-snug mb-1">
-        <span className="font-bold">🍽️ Lunch räknas av automatiskt</span>
+        <span className="font-bold">
+          <Ico name="utensils" /> Lunch räknas av automatiskt
+        </span>
         <span className="text-pc-muted">
           {" "}
           — stämpla inte ut för lunch, minuterna nedan dras från din punchade tid.
@@ -167,15 +170,15 @@ export function WeekScheduleEditor({
       </div>
 
       {/* Quick-fill */}
-      <div className="bg-pc-apricot rounded-[18px] px-4 py-3 border border-pc-line mb-1">
-        <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-          Fyll alla aktiva dagar
-        </div>
+      <div className="bg-pc-apricot rounded-[14px] px-4 py-3 border border-pc-line mb-1">
+        <div className="text-[12px] font-semibold text-pc-muted mb-2">Fyll alla aktiva dagar</div>
         <div className="flex items-center gap-2 flex-wrap">
           <TimePicker value={bulkStart} onChange={setBulkStart} />
           <span className="text-[13px] font-bold text-pc-muted">→</span>
           <TimePicker value={bulkEnd} onChange={setBulkEnd} />
-          <span className="text-[11px] text-pc-muted font-bold">🍽️</span>
+          <span className="text-[11px] text-pc-muted font-bold">
+            <Ico name="utensils" />
+          </span>
           <LunchInput value={bulkLunch} onChange={setBulkLunch} />
           <button
             onClick={applyBulk}
@@ -249,7 +252,7 @@ export function WeekScheduleEditor({
               </div>
             </div>
 
-            {/* Row 2: start → end  🍽️ lunch */}
+            {/* Row 2: start → end, lunch */}
             <div className="flex items-center gap-2">
               <TimePicker
                 value={cfg.startTime}
@@ -262,7 +265,9 @@ export function WeekScheduleEditor({
                 onChange={(v) => setDay(key, { endTime: v })}
                 disabled={!cfg.active}
               />
-              <span className="text-[13px] shrink-0 ml-auto">🍽️</span>
+              <span className="text-[13px] shrink-0 ml-auto text-pc-muted">
+                <Ico name="utensils" />
+              </span>
               <LunchInput
                 value={cfg.lunchMinutes}
                 onChange={(v) => setDay(key, { lunchMinutes: v })}
@@ -346,9 +351,11 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
         <div className="w-full space-y-3">
           <button
             onClick={() => setStep("info")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">✨</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="calendarCheck" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Ny användare
@@ -372,9 +379,11 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
 
           <button
             onClick={() => setStep("login")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">☁️</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="cloud" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Återkommande användare
@@ -507,7 +516,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
                 role="radio"
                 aria-checked={on}
                 onClick={() => setMode(o.key)}
-                className="pc-press w-full text-left rounded-[20px] px-5 py-4 flex items-start gap-4"
+                className="pc-press w-full text-left rounded-[16px] px-5 py-4 flex items-start gap-4"
                 style={{
                   background: on ? "var(--pc-orange-tint)" : "var(--pc-surface)",
                   border: on ? "2px solid var(--pc-orange)" : "2px solid var(--pc-line)",
@@ -515,9 +524,7 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
               >
                 <span className="text-[26px] leading-none mt-0.5 shrink-0">{o.icon}</span>
                 <div className="flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-0.5">
-                    {o.role}
-                  </div>
+                  <div className="text-[12px] font-semibold text-pc-muted mb-0.5">{o.role}</div>
                   <div
                     className="font-extrabold text-[16px] leading-tight mb-1"
                     style={{ color: on ? "var(--pc-orange-deep)" : "var(--pc-ink)" }}
@@ -554,9 +561,11 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
         <div className="w-full space-y-3">
           <button
             onClick={() => setStep("schedule")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">🗓️</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="calendar" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Anpassa schema
@@ -583,9 +592,11 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
               setSchedule(DEFAULT_SCHEDULE);
               setStep("sync");
             }}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">⚡</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="bolt" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Hoppa över
@@ -699,7 +710,7 @@ function Screen({ children, scroll = false }: { children: React.ReactNode; scrol
 function Logo() {
   return (
     <div className="flex flex-col items-center mb-5">
-      <div className="w-16 h-16 rounded-3xl bg-pc-orange flex items-center justify-center shadow-[0_8px_28px_rgb(var(--pc-orange-rgb)/0.38)] mb-4">
+      <div className="w-16 h-16 rounded-3xl bg-pc-orange flex items-center justify-center mb-4">
         <svg
           viewBox="0 0 24 24"
           className="w-8 h-8 text-white"
@@ -713,9 +724,7 @@ function Logo() {
           <path d="M12 7v5l3 2" />
         </svg>
       </div>
-      <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-pc-muted">
-        Tidrapport
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted">Tidrapport</div>
     </div>
   );
 }
@@ -738,11 +747,7 @@ function StepDots({ current, total }: { current: number; total: number }) {
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2">
-      {children}
-    </div>
-  );
+  return <div className="text-[12px] font-semibold text-pc-muted mb-2">{children}</div>;
 }
 
 function LoginStep({
@@ -923,9 +928,11 @@ function SyncStep({
         <div className="w-full space-y-3">
           <button
             onClick={() => setSub("create")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">🔑</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="key" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Skapa ny synk-kod
@@ -949,9 +956,11 @@ function SyncStep({
 
           <button
             onClick={() => setSub("restore")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">☁️</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="cloud" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Återställ från annan enhet

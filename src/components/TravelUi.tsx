@@ -6,6 +6,7 @@ import type { ReportTotals } from "../lib/report";
 import type { TravelRules } from "../lib/types";
 import { MoreRow, Sheet, Label } from "./ui";
 import TravelRulesEditor from "./TravelRulesEditor";
+import { Ico } from "./icons";
 
 const OUTSIDE_LABEL: Record<TravelRules["outside"], string> = {
   payroll: "utanför arbetstid till lön",
@@ -25,7 +26,7 @@ export function TravelRulesRow({
   return (
     <>
       <MoreRow
-        icon="🧳"
+        icon={<Ico name="luggage" />}
         title="Restidsregler"
         subtitle={`Restid ${OUTSIDE_LABEL[rules.outside]}`}
         onClick={() => setOpen(true)}

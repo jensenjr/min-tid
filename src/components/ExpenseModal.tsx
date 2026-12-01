@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { todayLocal } from "../lib/dates";
+import { Ico, type IconName } from "./icons";
 
 export type ExpenseCategory =
   | "milersattning"
@@ -21,21 +22,21 @@ export type ExpenseEntry = {
   manual: true;
 };
 
-export const EXPENSE_META: Record<ExpenseCategory, { emoji: string; label: string }> = {
-  milersattning: { emoji: "🚗", label: "Milersättning" },
-  traktamente: { emoji: "🏨", label: "Traktamente" },
-  resetimmar: { emoji: "⏱️", label: "Resetimmar" },
-  parkering: { emoji: "🅿️", label: "Parkering" },
-  kost: { emoji: "🍽️", label: "Kost" },
-  representation: { emoji: "🤝", label: "Representation" },
-  ovrigt: { emoji: "📋", label: "Övrigt" },
+export const EXPENSE_META: Record<ExpenseCategory, { icon: IconName; label: string }> = {
+  milersattning: { icon: "car", label: "Milersättning" },
+  traktamente: { icon: "bed", label: "Traktamente" },
+  resetimmar: { icon: "clock", label: "Resetimmar" },
+  parkering: { icon: "parking", label: "Parkering" },
+  kost: { icon: "utensils", label: "Kost" },
+  representation: { icon: "usersGroup", label: "Representation" },
+  ovrigt: { icon: "clipboard", label: "Övrigt" },
 };
 
 // "resetimmar" is no longer offered: travel time lives in Restid (TravelTimeEditor). The
 // category stays in the type and EXPENSE_META so an old expense that could not be migrated
 // to a travel entry still renders.
 const CATEGORIES = (
-  Object.entries(EXPENSE_META) as [ExpenseCategory, { emoji: string; label: string }][]
+  Object.entries(EXPENSE_META) as [ExpenseCategory, { icon: IconName; label: string }][]
 ).filter(([key]) => key !== "resetimmar");
 
 function todayStr() {
@@ -69,7 +70,7 @@ export default function ExpenseModal({
       setNote("");
       setErr("");
     }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
 
@@ -119,7 +120,7 @@ export default function ExpenseModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -133,9 +134,7 @@ export default function ExpenseModal({
         <div className="text-[13px] text-(--pc-taupe) mb-6">Välj typ, datum och belopp.</div>
 
         {/* Category grid */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-3">
-          Typ
-        </div>
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-3">Typ</div>
         <div className="grid grid-cols-3 gap-2 mb-5">
           {CATEGORIES.map(([key, meta]) => (
             <button
@@ -143,20 +142,20 @@ export default function ExpenseModal({
               onClick={() => setCategory(key)}
               className={`py-2.5 px-2 rounded-[14px] text-[12px] font-bold border transition-colors flex flex-col items-center gap-1 ${
                 category === key
-                  ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                  ? "bg-pc-orange text-white border-pc-orange"
                   : "bg-(--pc-apricot) border-(--pc-line) text-(--pc-ink)"
               }`}
             >
-              <span className="text-[18px] leading-none">{meta.emoji}</span>
+              <span className="text-[18px] leading-none">
+                <Ico name={meta.icon} />
+              </span>
               <span className="leading-tight text-center">{meta.label}</span>
             </button>
           ))}
         </div>
 
         {/* Date */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-          Datum
-        </div>
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Datum</div>
         <input
           type="date"
           value={date}
@@ -180,9 +179,7 @@ export default function ExpenseModal({
         {/* km — only for milersattning */}
         {category === "milersattning" && (
           <>
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-              Antal km
-            </div>
+            <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Antal km</div>
             <div className="relative mb-4">
               <input
                 type="number"
@@ -221,7 +218,7 @@ export default function ExpenseModal({
         )}
 
         {/* Amount */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">
           Belopp
           {category === "milersattning" && (
             <span className="normal-case font-medium tracking-normal text-(--pc-taupe)">
@@ -266,16 +263,14 @@ export default function ExpenseModal({
         </div>
 
         {/* Receipt toggle */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-          Kvitto
-        </div>
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Kvitto</div>
         <div className="flex gap-2 mb-2">
           <button
             type="button"
             onClick={() => setHasReceipt(false)}
             className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
               !hasReceipt
-                ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                ? "bg-pc-orange text-white border-pc-orange"
                 : "bg-(--pc-apricot) border-(--pc-line) text-(--pc-ink)"
             }`}
           >
@@ -286,11 +281,11 @@ export default function ExpenseModal({
             onClick={() => setHasReceipt(true)}
             className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
               hasReceipt
-                ? "bg-pc-orange text-white border-pc-orange shadow-[0_4px_12px_-4px_rgb(var(--pc-orange-rgb)/0.45)]"
+                ? "bg-pc-orange text-white border-pc-orange"
                 : "bg-(--pc-apricot) border-(--pc-line) text-(--pc-ink)"
             }`}
           >
-            🧾 Kvitto finns
+            <Ico name="receipt" /> Kvitto finns
           </button>
         </div>
         {hasReceipt && (
@@ -301,7 +296,7 @@ export default function ExpenseModal({
         {!hasReceipt && <div className="mb-4" />}
 
         {/* Note */}
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">
           Anteckning{" "}
           <span className="normal-case font-medium tracking-normal text-(--pc-taupe)">
             (valfri)
@@ -363,7 +358,7 @@ export default function ExpenseModal({
               color: "white",
               fontWeight: 700,
               fontSize: "15px",
-              boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+              boxShadow: "none",
             }}
           >
             Spara

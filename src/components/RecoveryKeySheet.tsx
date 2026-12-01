@@ -8,6 +8,7 @@ import {
   type RecoveryKeyReason,
 } from "../lib/sync";
 import { formatRecoveryKey } from "../lib/crypto";
+import { Ico } from "./icons";
 
 // Shows a freshly minted recovery key exactly once and won't let go until the user
 // ticks "saved". Self-contained: it listens to sync.ts for a pending key (stored in
@@ -147,7 +148,7 @@ export default function RecoveryKeySheet() {
       aria-labelledby="recovery-key-title"
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -156,7 +157,7 @@ export default function RecoveryKeySheet() {
       >
         <div className="w-10 h-1 bg-(--pc-line) rounded-full mx-auto md:hidden mb-5" />
         <div id="recovery-key-title" className="font-extrabold text-[22px] tracking-tight mb-1">
-          🔐 Spara din återställningsnyckel
+          <Ico name="shieldLock" /> Spara din återställningsnyckel
         </div>
         <p className="text-[13px] text-(--pc-taupe) mb-4 leading-relaxed">
           {REASON[pending.reason]}
@@ -166,7 +167,7 @@ export default function RecoveryKeySheet() {
           className="rounded-[16px] px-4 py-4 mb-3 text-center"
           style={{ background: "var(--pc-apricot)", border: "2px dashed var(--pc-line-strong)" }}
         >
-          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+          <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">
             Återställningsnyckel för @{pending.username}
           </div>
           <div
@@ -186,15 +187,13 @@ export default function RecoveryKeySheet() {
           </div>
         </div>
 
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-          Skriv ut / kopiera
-        </div>
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Skriv ut / kopiera</div>
         <div className="flex gap-2 mb-4">
           <button onClick={copy} style={secondaryBtn}>
-            {copied ? "✅ Kopierad" : "📋 Kopiera"}
+            {copied ? "Kopierad" : "Kopiera"}
           </button>
           <button onClick={() => printKey(pending)} style={secondaryBtn}>
-            🖨️ Skriv ut
+            Skriv ut
           </button>
         </div>
 
@@ -237,7 +236,7 @@ export default function RecoveryKeySheet() {
             color: saved ? "white" : "var(--pc-sand)",
             fontWeight: 700,
             fontSize: "15px",
-            boxShadow: saved ? "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)" : "none",
+            boxShadow: saved ? "none" : "none",
           }}
         >
           Klar

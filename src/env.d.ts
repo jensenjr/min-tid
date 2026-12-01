@@ -2,5 +2,5 @@
 
 declare const __APP_VERSION__: string;
 
-// Side-effect CSS import (bundled Inter font, main.tsx).
+// Side-effect CSS import (bundled Familjen Grotesk font, main.tsx).
 declare module "@fontsource-variable/inter";

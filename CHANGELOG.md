@@ -15,6 +15,18 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 - **Shift + klick väljer en period.** Klicka på första dagen, håll Shift och klicka på sista (i månadsvyn och i listan, även över månadsskiften). Shift + klick igen från samma dag byter ut perioden i stället för att lägga till. Låsta dagar hoppas över.
 - **Periodfältet.** Rutan med statusknapparna visar nu det du valt som datum – datum ("4 nov – 6 nov, 10 nov") och går att skriva i: `4/11–6/11, 10 nov`, `2026-11-04 – 2026-11-06`, `4–6 november`, flera perioder åtskilda med komma. Kalendern följer med medan du skriver och hoppar till rätt månad. Förstår appen inte texten ändras ingenting, och den säger varför. **Fyll period** visas bara när det finns luckor att fylla.
 
+## [1.5.0] — 2026-12-01
+
+Ett visuellt omtag av den befintliga layouten: samma skärmar, men renare och mer egen.
+
+- **Ikoner i stället för emoji.** Alla emoji i gränssnittet (drygt 100 i 30 varianter) är ersatta av ett ikonpaket, Tabler Icons (`@tabler/icons-react`, MIT), som ritas likadant på alla enheter och tar färgtemat. Ett test (`noEmoji.test.ts`) stoppar nya emoji i källkoden. Delningstexten för rapporten har inga emoji längre ("Period:", "Obs:").
+- **Nytt typsnitt: Familjen Grotesk** (Stockholmsbyrån Familjen, fri licens) ersätter Inter. Ligger i appen via Fontsource, inget hämtas från Google. Siffrorna är lika breda, så tider och saldon hoppar inte.
+- **Lugnare lådor.** Inga färgade glödskuggor eller gradienter på knappar, mindre hörnradier, inga versaler med spärrning i rubriker. Kort används för det man trycker på; statiska värden (Idag/Veckan/Månaden, Netto arbetstid) står utan egna lådor, och dagarna i Att åtgärda ligger inte längre i en ram i kortet.
+- **Röda dagar i kalendern.** Söndagar och svenska helgdagar (påsk, Kristi himmelsfärd, midsommar, alla helgons dag, jul m.fl., `src/lib/holidays.ts`) visas i rött; julafton, midsommarafton, påskafton och nyårsafton har namn men är inte röda. På dator står namnet i rutan, i listan bredvid datumet och i dagkortet. Bara visning: en röd dag ändrar inte normen eller flexen.
+- **Veckonummer.** Kalendern har en veckokolumn som i en almanacka, listan grupperas per vecka, och datum visar "vecka 49" eller "v. 49" där det får plats (Idag, dagkortet, Att åtgärda).
+- **"Avsluta dag"** står som en liten rad ovanför Enligt schema-knappen på Idag, så det syns att knappen bekräftar hela dagen.
+- **Kalendern under Idag** på dator och stora telefoner (från 768 px bredd eller 860 px höjd): ett och samma flöde, och Kalender i menyn scrollar dit. Menyn markerar den del du tittar på. Mindre telefoner har kvar två flikar.
+
 ## [1.4.0] — 2026-11-19
 
 - **Rastregel** (Mer → Frånvaroregler, av som standard): kräv en rast på minst 30 min per 5 h arbete i följd. Stämplar du ut innan du arbetat 3 h räknas det inte som rasten, bara som flex. Är rasten för kort fylls den upp, saknas den dras hela. Korta pauser räknas inte ihop. Alla tre värden går att ändra. Synkas mellan enheter; ett lokalt val (även "av") vinner vid sammanslagning.
@@ -424,7 +436,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/jensenjr/min-tid/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/jensenjr/min-tid/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.3.0
 [1.2.1]: https://github.com/jensenjr/min-tid/releases/tag/v1.2.1

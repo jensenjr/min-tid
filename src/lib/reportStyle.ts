@@ -8,6 +8,7 @@
  * unconfirmed. Both styles can always do both things, and flex is calculated the
  * same way (evaluateDay never looks at the style beyond missing/unconfirmed).
  */
+import type { IconName } from "../components/icons";
 import type { ReportingMode } from "./types";
 
 export const REPORT_STYLES: {
@@ -15,21 +16,21 @@ export const REPORT_STYLES: {
   role: string;
   title: string;
   text: string;
-  icon: string;
+  icon: IconName;
 }[] = [
   {
     key: "punch",
     role: "Stämplare",
     title: "Stämpla in och ut",
     text: "Du checkar in och ut och appen räknar exakta minuter. Startsidan har en stor in/ut-knapp.",
-    icon: "⏱️",
+    icon: "stopwatch",
   },
   {
     key: "schedule",
     role: "Justerare",
     title: "Följ schemat",
     text: "Schemat är din tid. Du bekräftar dagen och anger bara avvikelser. Startsidan har en stor Enligt schema-knapp.",
-    icon: "📋",
+    icon: "calendarCheck",
   },
 ];
 
