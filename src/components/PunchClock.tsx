@@ -341,11 +341,10 @@ export default function PunchClock() {
   const [flexBreakdownOpen, setFlexBreakdownOpen] = useState(false);
   const [latePunchoutOpen, setLatePunchoutOpen] = useState(false);
   // A first check-in outside the "Flexibel starttid" window waits here for the user's choice.
+  // `source` is set only for a URL action, which is remembered for the dedupe and toasted.
   const [startPrompt, setStartPrompt] = useState<{
     check: StartCheck;
     source?: ActionSource;
-    /** Came from a URL action: remember it for the 2-minute dedupe and toast the result. */
-    fromAction: boolean;
   } | null>(null);
   const [confirmSheet, setConfirmSheet] = useState<{
     kind: "confirm" | "unlock";
@@ -834,8 +833,11 @@ export default function PunchClock() {
     }
   }
 
-  /** Check in now, or ask for a start time first when it is far from the schedule. */
-  function requestCheckIn(source?: ActionSource, fromAction = false): boolean {
+  /**
+   * Check in now, or ask for a start time first when it is far from the schedule.
+   * `source` = a URL action (QR / NFC / WiFi / shortcut); the button passes none.
+   */
+  function requestCheckIn(source?: ActionSource) {
     const check = startFlexCheck({
       flexMin: startFlexMin,
       cfg: todayCfg,
@@ -843,23 +845,22 @@ export default function PunchClock() {
       nowMs: now(),
       hasSessionToday: todaySessions.length > 0,
     });
-    if (check) {
-      setStartPrompt({ check, source, fromAction });
-      return false;
-    }
-    doCheckIn(source);
-    return true;
+    if (check) setStartPrompt({ check, source });
+    else checkInAndReport(source);
   }
 
   function handleStartChoice(startMs: number | undefined) {
     if (!startPrompt) return;
-    const { source, fromAction } = startPrompt;
     setStartPrompt(null);
-    doCheckIn(source, startMs);
-    if (fromAction && source) {
-      rememberAction("in");
-      showToast(`Incheckad ${fmtTime(startMs ?? now())} via ${SOURCE_META[source].label}`);
-    }
+    checkInAndReport(startPrompt.source, startMs);
+  }
+
+  /** Check in; a URL action is also remembered for the 2-minute dedupe and toasted. */
+  function checkInAndReport(source?: ActionSource, atMs?: number) {
+    doCheckIn(source, atMs);
+    if (!source) return;
+    rememberAction("in");
+    showToast(`Incheckad ${fmtTime(atMs ?? now())} via ${SOURCE_META[source].label}`);
   }
 
   function doCheckIn(source?: ActionSource, atMs?: number) {
@@ -899,9 +900,7 @@ export default function PunchClock() {
         setConfirmAction(a);
         return;
       }
-      if (!requestCheckIn(a.source, true)) return;
-      rememberAction("in");
-      showToast(`Incheckad ${fmtTime(now())} via ${meta.label}`);
+      requestCheckIn(a.source);
     } else {
       if (!activeSession) {
         showToast("Du är inte incheckad");
