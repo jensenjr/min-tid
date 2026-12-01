@@ -7,7 +7,9 @@
  * lunch (a second session) nobody wants a question. The check never changes flex;
  * it only decides whether to ask before a session starts at the current time.
  */
+import { isYmd } from "./dates";
 import type { DayConfig } from "./schedule";
+import { parseHm } from "./timeField";
 
 /** The choices offered in onboarding and Mer (0 = never ask). */
 export const START_FLEX_OPTIONS: { min: number; label: string; text: string }[] = [
@@ -63,18 +65,10 @@ export function startFlexCheck(input: {
 }): StartCheck | null {
   const { flexMin, cfg, date, nowMs, hasSessionToday } = input;
   if (flexMin <= 0 || !cfg.active || hasSessionToday) return null;
-  const m = /^(\d{2}):(\d{2})$/.exec(cfg.startTime);
-  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!m || !d) return null;
-  const scheduledStartMs = new Date(
-    Number(d[1]),
-    Number(d[2]) - 1,
-    Number(d[3]),
-    Number(m[1]),
-    Number(m[2]),
-    0,
-    0,
-  ).getTime();
+  const start = parseHm(cfg.startTime);
+  if (!start || !isYmd(date)) return null;
+  const [y, mo, d] = date.split("-").map(Number);
+  const scheduledStartMs = new Date(y, mo - 1, d, start.h, start.m).getTime();
   const diffMin = (nowMs - scheduledStartMs) / 60000;
   if (Math.abs(diffMin) <= flexMin) return null;
   return {

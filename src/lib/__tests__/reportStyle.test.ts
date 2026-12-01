@@ -20,6 +20,7 @@ describe("todayLayout", () => {
       primary: "clock",
       secondaryPunch: false,
       secondaryOk: true,
+      secondaryOut: false,
       okDone: false,
     });
   });
@@ -41,8 +42,17 @@ describe("todayLayout", () => {
       primary: "schedule",
       secondaryPunch: true,
       secondaryOk: false,
+      secondaryOut: true,
       okDone: false,
     });
+  });
+
+  it("Justerare: 'Stämpla ut nu' only while nothing is registered, also after 'Enligt schema'", () => {
+    const j = { ...base, mode: "schedule" as const };
+    expect(todayLayout({ ...j, confirmed: true }).secondaryOut).toBe(true);
+    expect(todayLayout({ ...j, registered: true }).secondaryOut).toBe(false);
+    expect(todayLayout({ ...j, scheduled: false }).secondaryOut).toBe(false);
+    expect(todayLayout({ ...j, checkedIn: true }).secondaryOut).toBe(false);
   });
 
   it("a running session puts the clock first for a Justerare too", () => {

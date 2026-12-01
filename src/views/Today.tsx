@@ -259,19 +259,32 @@ export default function Today(p: TodayProps) {
               </div>
             )}
             {layout.secondaryOk && (
-              <button
-                onClick={() => actions.enligtSchema(today)}
-                disabled={p.locked}
-                className="pc-press mt-6 inline-flex items-center gap-2 rounded-full border border-pc-line bg-pc-surface px-4 py-2.5 text-[13px] font-bold text-pc-ink disabled:opacity-50"
-              >
-                <span className="text-green-600">
+              <div className="mt-6 flex flex-col items-center gap-2">
+                <button
+                  onClick={() => actions.forgotCheckIn(today)}
+                  disabled={p.locked}
+                  className="pc-press inline-flex items-center gap-2 rounded-full border border-pc-line bg-pc-surface px-4 py-2.5 text-[13px] font-bold text-pc-ink disabled:opacity-50"
+                >
                   <Ico name="check" />
-                </span>
-                Inga avvikelser – enligt schema
-                <span className="text-pc-muted font-semibold tabular-nums">
-                  {cfg.startTime}–{cfg.endTime}
-                </span>
-              </button>
+                  Glömde checka in – checka ut nu
+                  <span className="text-pc-muted font-semibold tabular-nums">
+                    från {cfg.startTime}
+                  </span>
+                </button>
+                <button
+                  onClick={() => actions.enligtSchema(today)}
+                  disabled={p.locked}
+                  className="pc-press inline-flex items-center gap-2 rounded-full border border-pc-line bg-pc-surface px-4 py-2.5 text-[13px] font-bold text-pc-ink disabled:opacity-50"
+                >
+                  <span className="text-green-600">
+                    <Ico name="check" />
+                  </span>
+                  Inga avvikelser – enligt schema
+                  <span className="text-pc-muted font-semibold tabular-nums">
+                    {cfg.startTime}–{cfg.endTime}
+                  </span>
+                </button>
+              </div>
             )}
             {layout.okDone && (
               <div className="mt-6 inline-flex items-center gap-3 rounded-full bg-green-50 border border-green-200 px-4 py-2.5 text-[13px] font-bold text-green-700">
@@ -406,6 +419,19 @@ export default function Today(p: TodayProps) {
                 </button>
               )}
             </div>
+            {layout.secondaryOut && (
+              <button
+                onClick={() => actions.forgotCheckIn(today)}
+                disabled={p.locked}
+                className="pc-press mt-3 w-full rounded-[16px] bg-pc-surface border border-pc-line py-3 px-4 text-[14px] font-bold text-pc-ink disabled:opacity-50"
+              >
+                Stämpla ut nu
+                <span className="text-pc-muted font-semibold tabular-nums">
+                  {" "}
+                  · från {cfg.startTime} enligt schema
+                </span>
+              </button>
+            )}
             <div className="grid grid-cols-2 gap-3 mt-3">
               <button
                 onClick={() => actions.adjust(today)}

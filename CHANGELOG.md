@@ -13,6 +13,14 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.7.0] — 2026-12-01
+
+- **Glömde checka in.** På Idag, när du inte checkat in och dagen är en schemadag utan något registrerat, finns en liten knapp **Glömde checka in – checka ut nu (från 08:00)**. Den skapar ett pass från schemats starttid till nu, så du slipper öppna Justera dag när du bara ska gå. Lunch- och rastreglerna gäller som vanligt. **Justerare** får samma sak som en liten knapp **Stämpla ut nu** under Enligt schema: du börjar enligt schema, går tidigare eller jobbar över och slipper skriva in tider, flexen följer utstämplingen. Knapparna är avstängda i en låst månad, och är passet kortare än 5 minuter säger appen att det är för tidigt.
+
+## [1.6.1] — 2026-12-01
+
+- Intern uppstädning av Flexibel starttid (ingen ändring i beteende eller text): incheckning via knapp och URL-åtgärd delar nu en funktion för att checka in, notera och visa toast, och tid-/datumtolkningen återanvänder `parseHm`, `isYmd` och `hmLocal`.
+
 ## [1.6.0] — 2026-12-01
 
 - **Flexibel starttid.** Ny inställning i Mer → "Flexibel starttid" (och ett steg i onboarding, "Hur flexibel är din starttid?"): Fråga aldrig, ±15 min, ±30 min, ±1 timme eller ±2 timmar runt schemats start. Checkar du in inom fönstret stämplas du in direkt. Checkar du in tidigare eller senare (klockan 13 på ett 08–17-schema) frågar appen "Ditt schema börjar 08:00 och klockan är 13:00. Stämmer det, eller vill du sätta starttid?" med valen Stämpla in nu, Stämpla in enligt schema (vid sen incheckning), Sätt starttid (egen tid, inte i framtiden) och Avbryt.
@@ -449,6 +457,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
 [Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.6.0...HEAD
+[1.7.0]: https://github.com/jensenjr/min-tid/compare/v1.6.1...v1.7.0
+[1.6.1]: https://github.com/jensenjr/min-tid/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/jensenjr/min-tid/compare/v1.5.10...v1.6.0
 [1.5.10]: https://github.com/jensenjr/min-tid/compare/v1.5.0...v1.5.10
 [1.5.0]: https://github.com/jensenjr/min-tid/compare/v1.4.0...v1.5.0
