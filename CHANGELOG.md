@@ -15,7 +15,7 @@ _Nothing yet._
 
 ## [1.7.0] — 2026-12-01
 
-- **Glömde checka in.** På Idag, när du inte checkat in och dagen är en schemadag utan något registrerat, finns en liten knapp **Glömde checka in – checka ut nu (från 08:00)**. Den skapar ett pass från schemats starttid till nu, så du slipper öppna Justera dag när du bara ska gå. Lunch- och rastreglerna gäller som vanligt. Knappen är avstängd i en låst månad, och är passet kortare än 5 minuter säger appen att det är för tidigt.
+- **Glömde checka in.** På Idag, när du inte checkat in och dagen är en schemadag utan något registrerat, finns en liten knapp **Glömde checka in – checka ut nu (från 08:00)**. Den skapar ett pass från schemats starttid till nu, så du slipper öppna Justera dag när du bara ska gå. Lunch- och rastreglerna gäller som vanligt. **Justerare** får samma sak som en liten knapp **Stämpla ut nu** under Enligt schema: du börjar enligt schema, går tidigare eller jobbar över och slipper skriva in tider, flexen följer utstämplingen. Knapparna är avstängda i en låst månad, och är passet kortare än 5 minuter säger appen att det är för tidigt.
 
 ## [1.6.1] — 2026-12-01
 

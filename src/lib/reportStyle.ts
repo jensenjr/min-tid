@@ -64,6 +64,8 @@ export type TodayLayout = {
   secondaryPunch: boolean;
   /** Stämplare: a smaller "Inga avvikelser – enligt schema" under the clock. */
   secondaryOk: boolean;
+  /** Justerare: a small "Stämpla ut nu" (schedule start → now) when nothing is registered yet. */
+  secondaryOut: boolean;
   /** Stämplare who already pressed it: a "Bekräftad enligt schema · Ångra" line instead. */
   okDone: boolean;
 };
@@ -78,6 +80,7 @@ export function todayLayout(i: TodayLayoutInput): TodayLayout {
   return {
     primary,
     secondaryPunch: primary === "schedule",
+    secondaryOut: primary === "schedule" && i.scheduled && !i.registered,
     secondaryOk: clockIdle && i.scheduled && !i.registered && !i.confirmed,
     okDone: clockIdle && i.confirmed && !i.registered,
   };

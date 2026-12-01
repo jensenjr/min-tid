@@ -17,6 +17,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-12-01",
     notes: [
       "Glömde checka in? Tryck på Glömde checka in – checka ut nu på Idag. Passet räknas från schemats start till nu.",
+      "Justerare har en liten Stämpla ut nu under Enligt schema, så du slipper skriva tider när du går tidigare eller jobbar över.",
     ],
   },
   {

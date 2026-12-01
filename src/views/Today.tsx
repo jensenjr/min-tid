@@ -419,6 +419,19 @@ export default function Today(p: TodayProps) {
                 </button>
               )}
             </div>
+            {layout.secondaryOut && (
+              <button
+                onClick={() => actions.forgotCheckIn(today)}
+                disabled={p.locked}
+                className="pc-press mt-3 w-full rounded-[16px] bg-pc-surface border border-pc-line py-3 px-4 text-[14px] font-bold text-pc-ink disabled:opacity-50"
+              >
+                Stämpla ut nu
+                <span className="text-pc-muted font-semibold tabular-nums">
+                  {" "}
+                  · från {cfg.startTime} enligt schema
+                </span>
+              </button>
+            )}
             <div className="grid grid-cols-2 gap-3 mt-3">
               <button
                 onClick={() => actions.adjust(today)}
