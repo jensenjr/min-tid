@@ -13,6 +13,13 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.7.1",
+    date: "2026-12-02",
+    notes: [
+      "Valen Stämplare och Justerare visar nu riktiga ikoner i stället för ikonnamn som text.",
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-01",
     notes: [

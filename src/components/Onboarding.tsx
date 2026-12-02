@@ -527,7 +527,12 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
                   border: on ? "2px solid var(--pc-orange)" : "2px solid var(--pc-line)",
                 }}
               >
-                <span className="text-[26px] leading-none mt-0.5 shrink-0">{o.icon}</span>
+                <span
+                  className="text-[26px] leading-none mt-0.5 shrink-0"
+                  style={{ color: on ? "var(--pc-orange)" : "var(--pc-muted)" }}
+                >
+                  <Ico name={o.icon} />
+                </span>
                 <div className="flex-1">
                   <div className="text-[12px] font-semibold text-pc-muted mb-0.5">{o.role}</div>
                   <div

@@ -186,7 +186,12 @@ function ReportStyleSheet({
                 border: on ? "2px solid var(--pc-orange)" : "2px solid var(--pc-line)",
               }}
             >
-              <span className="text-[22px] leading-none mt-0.5 shrink-0">{o.icon}</span>
+              <span
+                className="text-[22px] leading-none mt-0.5 shrink-0"
+                style={{ color: on ? "var(--pc-orange)" : "var(--pc-muted)" }}
+              >
+                <Ico name={o.icon} />
+              </span>
               <span className="flex-1">
                 <span className="block text-[12px] font-semibold text-pc-muted">{o.role}</span>
                 <span
