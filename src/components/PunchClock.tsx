@@ -1754,6 +1754,12 @@ export default function PunchClock() {
                   onPunch={handlePunch}
                   onFixLongSession={() => setLatePunchoutOpen(true)}
                   onOpenFlex={() => setFlexBreakdownOpen(true)}
+                  travelEnabled={travelEnabled}
+                  onAddExpense={() => {
+                    setFocusExpenses(true);
+                    setView("report");
+                    setExpenseModal(true);
+                  }}
                   onShowReceipts={() => {
                     setFocusExpenses(true);
                     setView("report");

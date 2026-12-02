@@ -16,6 +16,7 @@ _Nothing yet._
 ## [1.8.0] — 2026-12-02
 
 - **Varannan vecka direkt i onboarding.** Steget "Din arbetsvecka" har nu samma väljare som schemaredigeraren: antal veckor 1–8, flikar per vecka, "Kopiera vecka 1 till alla" och "Den här veckan är vecka N".
+- **Utlägg och restid från Idag.** Ny knapp **Lägg till utlägg** på Idag öppnar Rapport och formuläret direkt. Är Restid aktiverad finns även **Lägg till restid** (öppnar Justera dag där resorna fylls i).
 - **Restid är valfri.** Mer → Restid har en kryssruta **Aktivera restid** (av som standard för nya användare; användare som redan har restider behåller den på). Avstängd syns inga restider i Justera dag eller rapporten och de påverkar inte flexen. Rutan förklarar att du ska läsa på om hur restid räknas hos din arbetsgivare innan du använder den.
 
 ## [1.7.1] — 2026-12-02

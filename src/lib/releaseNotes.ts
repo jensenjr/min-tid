@@ -17,6 +17,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     date: "2026-12-02",
     notes: [
       "Varannan vecka (och längre rotationer) kan nu väljas direkt när du sätter upp schemat i onboarding.",
+      "Lägg till utlägg direkt från Idag, och restid om den är aktiverad.",
       "Restid är valfri: slå på Aktivera restid under Mer → Restid. Läs på om reglerna först.",
     ],
   },

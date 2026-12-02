@@ -15,6 +15,10 @@ import type { DayActions, FlexFigures } from "./types";
 import { Ico } from "../components/icons";
 
 export type TodayProps = {
+  /** "Utlägg": opens Rapport and the expense form. */
+  onAddExpense: () => void;
+  /** Restid is switched on: show a "Restid" shortcut (Justera dag holds the trips). */
+  travelEnabled: boolean;
   /** Reporting mode: "schedule" shows the three schedule actions, "punch" the clock. */
   mode: ReportingMode;
   today: string;
@@ -550,6 +554,24 @@ export default function Today(p: TodayProps) {
             </button>
           </div>
         )}
+
+        <div className={`grid gap-2 mb-3 ${p.travelEnabled ? "grid-cols-2" : "grid-cols-1"}`}>
+          <button
+            onClick={p.onAddExpense}
+            className="pc-press bg-pc-surface border border-pc-line rounded-[14px] py-3.5 font-bold text-[13px] text-pc-ink flex items-center justify-center gap-2"
+          >
+            <Ico name="receipt" /> Lägg till utlägg
+          </button>
+          {p.travelEnabled && (
+            <button
+              onClick={() => actions.adjust(today)}
+              disabled={p.locked}
+              className="pc-press bg-pc-surface border border-pc-line rounded-[14px] py-3.5 font-bold text-[13px] text-pc-ink flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              <Ico name="luggage" /> Lägg till restid
+            </button>
+          )}
+        </div>
 
         <AttendCard
           summary={attendShown}
