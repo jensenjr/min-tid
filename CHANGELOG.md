@@ -13,6 +13,16 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.8.0] — 2026-12-02
+
+- **Varannan vecka direkt i onboarding.** Steget "Din arbetsvecka" har nu samma väljare som schemaredigeraren: antal veckor 1–8, flikar per vecka, "Kopiera vecka 1 till alla" och "Den här veckan är vecka N".
+- **Utlägg och restid från Idag.** Ny knapp **Lägg till utlägg** på Idag öppnar Rapport och formuläret direkt. Är Restid aktiverad finns även **Lägg till restid** (öppnar Justera dag där resorna fylls i).
+- **Restid är valfri.** Mer → Restid har en kryssruta **Aktivera restid** (av som standard för nya användare; användare som redan har restider behåller den på). Avstängd syns inga restider i Justera dag eller rapporten och de påverkar inte flexen. Rutan förklarar att du ska läsa på om hur restid räknas hos din arbetsgivare innan du använder den.
+
+## [1.7.1] — 2026-12-02
+
+- **Ikoner på Hur vill du rapportera?** Valen Stämplare och Justerare visade ikonnamnen som text ("stopwatch", "calendarCheck") i stället för ikoner, både i onboarding och under Mer → Hur du rapporterar. De visas nu som riktiga ikoner.
+
 ## [1.7.0] — 2026-12-01
 
 - **Glömde checka in.** På Idag, när du inte checkat in och dagen är en schemadag utan något registrerat, finns en liten knapp **Glömde checka in – checka ut nu (från 08:00)**. Den skapar ett pass från schemats starttid till nu, så du slipper öppna Justera dag när du bara ska gå. Lunch- och rastreglerna gäller som vanligt. **Justerare** får samma sak som en liten knapp **Stämpla ut nu** under Enligt schema: du börjar enligt schema, går tidigare eller jobbar över och slipper skriva in tider, flexen följer utstämplingen. Knapparna är avstängda i en låst månad, och är passet kortare än 5 minuter säger appen att det är för tidigt.
@@ -456,7 +466,9 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/jensenjr/min-tid/compare/v1.7.1...v1.8.0
+[1.7.1]: https://github.com/jensenjr/min-tid/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/jensenjr/min-tid/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/jensenjr/min-tid/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/jensenjr/min-tid/compare/v1.5.10...v1.6.0

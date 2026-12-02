@@ -77,6 +77,8 @@ export type TravelEntry = {
   imported?: boolean;
 };
 export type TravelRules = {
+  /** Restid is opt-in. Unset = on only if there are travel entries already. */
+  enabled?: boolean;
   outside: "payroll" | "flex" | "none";
   factor: number;
   maxPerDayMin?: number;
