@@ -1,0 +1,55 @@
+# Builds the user guide (docs/guide) with fresh screenshots from the real app and publishes it
+# to GitHub Pages. One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+name: User guide
+
+on:
+  push:
+    branches: [test, main]
+    paths:
+      - "src/**"
+      - "docs/guide/**"
+      - "scripts/guide-*.mjs"
+      - "scripts/build-guide.mjs"
+      - "package.json"
+      - ".github/workflows/guide.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Playwright is not an app dependency; it is only needed to take the screenshots.
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Screenshots from the app (demo mode, fixed date)
+        run: npm run guide:shots
+      - name: Build the guide site
+        run: npm run guide:build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

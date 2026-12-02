@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- guide-reviewed: the app version this guide was last checked against. guide.test.ts fails
+         when it differs from package.json, so a version bump forces a look at this page. -->
+    <meta name="guide-reviewed" content="1.9.0" />
+    <title>Användarmanual – __APP_NAME__</title>
+    <style>
+      :root {
+        --bg: #faf6f1;
+        --surface: #ffffff;
+        --ink: #2d1818;
+        --muted: #8a7a72;
+        --line: #eadfd6;
+        --accent: #ff5f00;
+        --tint: #fff1e6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c1816;
+          --surface: #26211e;
+          --ink: #f3ece6;
+          --muted: #a89a91;
+          --line: #3a332f;
+          --tint: #3a2417;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      a { color: var(--accent); }
+      header.top {
+        padding: 40px 20px 24px;
+        max-width: 960px;
+        margin: 0 auto;
+      }
+      header.top h1 { font-size: 34px; line-height: 1.15; margin: 0 0 8px; }
+      header.top p { margin: 0; color: var(--muted); }
+      .layout {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 0 20px 80px;
+        display: grid;
+        gap: 32px;
+        grid-template-columns: 1fr;
+      }
+      @media (min-width: 860px) {
+        .layout { grid-template-columns: 220px 1fr; }
+        nav.toc { position: sticky; top: 20px; align-self: start; }
+      }
+      nav.toc {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 14px 18px;
+        font-size: 14px;
+      }
+      nav.toc strong { display: block; margin-bottom: 6px; }
+      nav.toc ol { margin: 0; padding-left: 18px; }
+      nav.toc a { text-decoration: none; color: var(--ink); }
+      nav.toc a:hover { color: var(--accent); }
+      main section { margin-bottom: 48px; scroll-margin-top: 16px; }
+      h2 { font-size: 26px; margin: 0 0 10px; }
+      h3 { font-size: 18px; margin: 24px 0 6px; }
+      p, li { max-width: 62ch; }
+      figure { margin: 18px 0; }
+      figure img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+      }
+      figure.phone img { max-width: 300px; }
+      figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+      .figs { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+      .note {
+        background: var(--tint);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 16px;
+        margin: 16px 0;
+      }
+      .note b:first-child { color: var(--accent); }
+      kbd, .btn {
+        font: 600 13px system-ui, sans-serif;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 1px 8px;
+        white-space: nowrap;
+      }
+      table { border-collapse: collapse; width: 100%; font-size: 14px; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 20px 40px; }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <h1>Användarmanual – __APP_NAME__</h1>
+      <p>
+        Så här använder du appen för att hålla koll på arbetstid, flex, frånvaro och utlägg.
+        Gäller version __APP_VERSION__. Bilderna är tagna i appens demoläge med påhittade data.
+      </p>
+    </header>
+
+    <div class="layout">
+      <nav class="toc" aria-label="Innehåll">
+        <strong>Innehåll</strong>
+        <ol>
+          <li><a href="#kom-igang">Kom igång</a></li>
+          <li><a href="#idag">Idag</a></li>
+          <li><a href="#kalender">Kalender</a></li>
+          <li><a href="#rapport">Rapport</a></li>
+          <li><a href="#utlagg-restid">Utlägg och restid</a></li>
+          <li><a href="#flex">Så räknas flexen</a></li>
+          <li><a href="#mer">Mer: inställningar</a></li>
+          <li><a href="#synk">Synk och säkerhet</a></li>
+          <li><a href="#skrivbord">På dator</a></li>
+          <li><a href="#fragor">Vanliga frågor</a></li>
+        </ol>
+      </nav>
+
+      <main>
+        <section id="kom-igang">
+          <h2>Kom igång</h2>
+          <p>
+            Första gången du öppnar appen guidas du genom några steg. Allt går att ändra
+            senare under <kbd>Mer</kbd>. Vill du bara titta runt först finns en demo:
+            välj <b>Titta runt i en demo först</b> på välkomstskärmen. Inget du gör i demon sparas.
+          </p>
+          <div class="figs">
+            <figure class="phone">
+              <img src="img/onb-valkommen.png" alt="Välkomstskärmen" loading="lazy" />
+              <figcaption>1. Välj ny eller återkommande användare.</figcaption>
+            </figure>
+            <figure class="phone">
+              <img src="img/onb-stil.png" alt="Val av rapporteringsstil" loading="lazy" />
+              <figcaption>2. Hur vill du rapportera?</figcaption>
+            </figure>
+          </div>
+
+          <h3>Stämplare eller Justerare</h3>
+          <p>
+            <b>Stämplare</b> checkar in och ut, och appen räknar exakta minuter. Startsidan har en
+            stor in/ut-knapp. <b>Justerare</b> utgår från schemat: du bekräftar dagen med
+            <span class="btn">Enligt schema</span> och anger bara avvikelser. Du kan alltid göra
+            båda sakerna, och flexen räknas likadant oavsett val. Valet ändrar du under
+            <kbd>Mer → Hur du rapporterar</kbd>.
+          </p>
+
+          <h3>Flexibel starttid</h3>
+          <p>
+            Checkar du in långt från schemats starttid frågar appen vilken starttid som ska
+            gälla (stämpla nu, enligt schema eller en egen tid). Hur stort avståndet får vara
+            innan appen frågar väljer du i onboarding och under <kbd>Mer → Flexibel starttid</kbd>.
+            0 betyder att appen aldrig frågar.
+          </p>
+
+          <h3>Ditt schema, även varannan vecka</h3>
+          <p>
+            Under <b>Anpassa schema</b> sätter du start, slut och lunch per dag. Jobbar du
+            varannan vecka eller har ett längre rotationsschema väljer du <b>antal veckor</b>
+            (1–8). Då får du en flik per vecka och en väljare för vilken vecka det är just nu.
+            <span class="btn">Kopiera vecka 1 till alla</span> sparar arbete när veckorna är lika.
+            Tider kan skrivas direkt (<code>1645</code> blir 16:45) eller väljas på klockan.
+          </p>
+          <div class="figs">
+            <figure class="phone">
+              <img src="img/onb-val.png" alt="Anpassa schema eller hoppa över" loading="lazy" />
+              <figcaption>Anpassa eller hoppa över (standard: mån–fre 08–17).</figcaption>
+            </figure>
+            <figure class="phone">
+              <img src="img/onb-rotation.png" alt="Schema med två veckor" loading="lazy" />
+              <figcaption>Två veckor i schemat: Vecka 1 och Vecka 2.</figcaption>
+            </figure>
+          </div>
+          <p>
+            Ändrar du schemat senare (<kbd>Mer → Schema</kbd>) anger du från vilket datum det
+            gäller. Tidigare dagar behåller sin gamla norm.
+          </p>
+        </section>
+
+        <section id="idag">
+          <h2>Idag</h2>
+          <p>
+            Startsidan visar dagens schema, när du kan gå, och det du oftast behöver: knapparna
+            för att stämpla eller bekräfta dagen.
+          </p>
+          <div class="figs">
+            <figure class="phone">
+              <img src="img/idag.png" alt="Idag-vyn för en Justerare" loading="lazy" />
+              <figcaption>Idag för en Justerare. En Stämplare ser den stora klockan först.</figcaption>
+            </figure>
+          </div>
+          <ul>
+            <li><b>Enligt schema</b> (Justerare) bekräftar att du jobbade som planerat. <b>Ångra</b> finns kvar.</li>
+            <li><b>Checka in / Checka ut</b> stämplar tid. Du kan alltid stämpla, oavsett vald stil.</li>
+            <li><b>Stämpla ut nu</b> / <b>Glömde checka in</b>: skapar ett pass från schemats start till nu, så du slipper skriva tider.</li>
+            <li><b>Justera dag</b>: egen start, slut, rast och anteckning. En liten förhandsvisning visar hur flexen påverkas.</li>
+            <li><b>Frånvaro</b>: sjuk, VAB, semester, flex, helgdag m.m.</li>
+            <li><b>Lägg till utlägg</b> och <b>Lägg till restid</b>: genvägar, se <a href="#utlagg-restid">Utlägg och restid</a>.</li>
+            <li><b>Flexsaldo</b>: totalt saldo, idag, veckan och månaden. <i>Visa veckor</i> bryter ner de senaste 12 veckorna.</li>
+            <li><b>Att åtgärda</b>: dagar som saknar rapport, kvitton att bifoga, glömda utcheckningar och, från den 25:e, uppmaningen att bekräfta månaden.</li>
+          </ul>
+          <div class="note">
+            <b>Tips:</b> Utcheckning efter mer än fyra timmar frågar om du vill använda tiden nu
+            eller en egen sluttid, så en glömd utstämpling inte förstör dagen.
+          </div>
+        </section>
+
+        <section id="kalender">
+          <h2>Kalender</h2>
+          <p>
+            Månadsvyn färgar varje dag efter status. Röd ring = rapport saknas, grå ring = ej
+            bekräftad, lås = bekräftad månad. Röda datum är helgdagar (bara visning, de ändrar
+            inte normen). Tryck på en dag för att se pass, frånvaro och under
+            <i>Så räknades dagen</i> hur normen, arbetad tid och flex kom fram. Växla mellan
+            <b>Månad</b> och <b>Lista</b>.
+          </p>
+          <div class="figs">
+            <figure class="phone">
+              <img src="img/kalender.png" alt="Kalender, månadsvy" loading="lazy" />
+              <figcaption>Månadsvyn med vecknummer.</figcaption>
+            </figure>
+            <figure class="phone">
+              <img src="img/kalender-valj.png" alt="Välj flera dagar" loading="lazy" />
+              <figcaption>Välj dagar eller period.</figcaption>
+            </figure>
+          </div>
+          <h3>Flera dagar på en gång</h3>
+          <p>
+            Tryck <b>Välj dagar eller period</b>, markera dagar (på dator: håll Shift och klicka
+            för ett intervall, eller skriv perioden som <code>4/11–6/11, 10 nov</code>) och välj
+            <b>OK</b>, <b>Sjuk</b>, <b>VAB</b>, <b>Semester</b>, <b>Flex</b> eller <b>Mer</b>.
+            Låsta dagar kan inte väljas.
+          </p>
+          <h3>Bekräfta månaden</h3>
+          <p>
+            När alla dagar är genomgångna kan du <b>bekräfta månaden</b> (tidigast från den
+            25:e). Månaden låses då mot ändringar. Du kan <b>låsa upp</b> den igen, och
+            upplåsningen loggas. Att stämpla in och ut idag fungerar även i en låst månad.
+          </p>
+        </section>
+
+        <section id="rapport">
+          <h2>Rapport</h2>
+          <p>
+            Välj månad eller ett eget datumintervall. Rapporten visar totalt arbetad tid, flex,
+            frånvaro per kategori, utlägg och restid. Samma siffror används i flexkortet,
+            så rapporten och appen stämmer alltid överens.
+          </p>
+          <figure class="phone">
+            <img src="img/rapport.png" alt="Rapportvyn" loading="lazy" />
+            <figcaption>Rapport för månaden.</figcaption>
+          </figure>
+          <ul>
+            <li><b>Dela text</b>, <b>Kopiera text</b> och <b>Ladda ner CSV</b>: en rad per dag.</li>
+            <li><b>Exportera Excel</b>: en arbetsbok med pass, frånvaro, utlägg och saldon. Samma
+              layout som importmallen, så den går att läsa in igen.</li>
+            <li><b>Semester</b>: kvarvarande dagar för semesteråret.</li>
+          </ul>
+        </section>
+
+        <section id="utlagg-restid">
+          <h2>Utlägg och restid</h2>
+          <h3>Utlägg</h3>
+          <p>
+            Tryck <span class="btn">Lägg till utlägg</span> på Idag. Appen öppnar Rapport och
+            formuläret. Välj typ (milersättning, traktamente, parkering, kost, representation,
+            övrigt), datum och belopp eller kilometer, markera om kvitto finns och skriv en
+            anteckning. Utlägg med kvitto som inte är bifogat dyker upp under
+            <i>Att åtgärda</i> på Idag.
+          </p>
+          <figure class="phone">
+            <img src="img/utlagg.png" alt="Formuläret Lägg till utlägg" loading="lazy" />
+            <figcaption>Lägg till utlägg.</figcaption>
+          </figure>
+          <h3>Restid</h3>
+          <div class="note">
+            <b>Läs på först.</b> Restid används inte i appen förrän du slår på den. Hur restid ska
+            räknas (till lön, till flex eller inte alls) styrs av ditt avtal och din arbetsgivares
+            regler. Ta reda på vad som gäller för dig innan du använder funktionen.
+          </div>
+          <p>
+            Slå på <b>Aktivera restid</b> under <kbd>Mer → Restid</kbd>. Då kan du lägga in resor
+            under <b>Justera dag</b> (eller via <span class="btn">Lägg till restid</span> på Idag).
+            Restid <i>inom</i> ditt schemalagda pass räknas alltid som arbetad tid. Restid
+            <i>utanför</i> schemat kan väljas som <b>Till lön</b>, <b>Till flex</b> eller
+            <b>Räknas inte</b>, med en faktor (1 = timme för timme), ett tak per dag och möjlighet
+            att inte räkna natten (22–06). Ändringen gäller alla dagar, även tidigare.
+          </p>
+          <figure class="phone">
+            <img src="img/restid.png" alt="Inställningar för restid" loading="lazy" />
+            <figcaption>Mer → Restid.</figcaption>
+          </figure>
+        </section>
+
+        <section id="flex">
+          <h2>Så räknas flexen</h2>
+          <p>
+            Flexen för en dag är <b>arbetad tid minus (norm minus godkänd frånvaro)</b>. Normen
+            kommer från ditt schema (rotation och undantag räknas med). Några regler som är bra
+            att känna till:
+          </p>
+          <table>
+            <tr><th>Situation</th><th>Vad händer</th></tr>
+            <tr><td>En enda lång stämpling</td><td>Schemats lunch dras av automatiskt (över 5 timmar). Stämpla du ut över lunch dras inget.</td></tr>
+            <tr><td>Rast satt på passet</td><td>Den rasten används i stället för schemats lunch.</td></tr>
+            <tr><td>Rastregel (valfri)</td><td>Du kan slå på en regel som kräver paus efter en viss tid i sträck (förslag: 30 min per 5 timmar). Saknas rasten dras den.</td></tr>
+            <tr><td>Frånvaro som sjuk/VAB</td><td>Sänker normen den dagen, ingen flexminus.</td></tr>
+            <tr><td>Flexuttag</td><td>Betalas av flexsaldot.</td></tr>
+            <tr><td>Ej bekräftad dag (Justerare)</td><td>Räknas som arbetad enligt schema tills du bekräftar eller justerar.</td></tr>
+            <tr><td>Missad dag (Stämplare)</td><td>Visas under Att åtgärda; ger flexminus tills du rapporterar.</td></tr>
+          </table>
+          <p>
+            Behöver saldot rättas kan du lägga till en manuell justering i flexkortet
+            (<i>Justera saldo manuellt</i>, i vyn som öppnas med <i>Visa veckor</i>), och importerar du ett saldo från Excel gäller det
+            till och med datumet du anger.
+          </p>
+        </section>
+
+        <section id="mer">
+          <h2>Mer: inställningar</h2>
+          <figure class="phone">
+            <img src="img/mer.png" alt="Mer-fliken" loading="lazy" />
+            <figcaption>Mer.</figcaption>
+          </figure>
+          <figure class="phone">
+            <img src="img/rapportera.png" alt="Hur du rapporterar" loading="lazy" />
+            <figcaption>Hur du rapporterar: Stämplare eller Justerare.</figcaption>
+          </figure>
+          <ul>
+            <li><b>Profil</b>: namn och avdelning.</li>
+            <li><b>Hur du rapporterar</b> och <b>Flexibel starttid</b>.</li>
+            <li><b>Schema</b> ("Planera dagar"): rotation 1–8 veckor, gäller från datum.</li>
+            <li><b>Frånvaroregler</b>: bland annat rastregeln.</li>
+            <li><b>Restid</b> (kryssruta, se ovan) och <b>Semester</b> (dagar per år, år som börjar 1 april, halva dagar).</li>
+            <li><b>Importera från Excel</b>: hämta mallen, fyll i historik, förhandsgranska och importera. En
+              <b>Ångra senaste import</b> finns.</li>
+            <li><b>Utseende</b>: ljust, mörkt eller följ enheten, samt färgtema.</li>
+            <li><b>Automatisering</b>: QR-koder, NFC-taggar och genvägar som checkar in/ut när du
+              öppnar en länk. Se även <i>docs/ios-automation.md</i> i projektet.</li>
+            <li><b>Om appen</b>: version och <i>Nytt i versionen</i>.</li>
+          </ul>
+        </section>
+
+        <section id="synk">
+          <h2>Synk och säkerhet</h2>
+          <p>
+            Appen fungerar fullt ut utan konto, och allt sparas på din enhet. Vill du använda flera
+            enheter kan du under <kbd>Mer → Synk och säkerhet</kbd> skapa en <b>synk-kod</b>. Datat
+            krypteras på din enhet innan det lämnar den (AES-256), och servern ser bara
+            krypterad data. Därför gäller:
+          </p>
+          <ul>
+            <li>Spara <b>återställningsnyckeln</b> du får när du skapar kontot. Utan den och utan
+              synk-koden går datat inte att läsa.</li>
+            <li>Synk fungerar åt båda håll: appen hämtar vid öppning och skickar när du ändrar.
+              Ändrar du offline skickas det när du är online igen.</li>
+            <li>Syns ett rött felfält är synken trasig (till exempel ett nätverk som blockerar
+              anslutningen). Din data finns kvar på enheten. Tryck på <i>Läs mer och åtgärda</i>.</li>
+            <li>Inaktiva synk-konton raderas efter 60 dagar.</li>
+          </ul>
+        </section>
+
+        <section id="skrivbord">
+          <h2>På dator</h2>
+          <p>
+            På en bredare skärm får du en sidomeny till vänster, och Idag visar dagen till vänster
+            och flexsaldo och "Att åtgärda" till höger. Alla formulär öppnas som dialogrutor.
+            Kalendern visas under Idag.
+          </p>
+          <figure>
+            <img src="img/skrivbord.png" alt="Appen på en datorskärm" loading="lazy" />
+            <figcaption>Skrivbordsvyn.</figcaption>
+          </figure>
+        </section>
+
+        <section id="fragor">
+          <h2>Vanliga frågor</h2>
+          <h3>Jag har glömt checka in.</h3>
+          <p>Tryck <b>Glömde checka in</b> (Stämplare) eller <b>Stämpla ut nu</b> (Justerare) på Idag, eller använd <b>Justera dag</b> för exakta tider.</p>
+          <h3>Månaden är låst men jag behöver ändra.</h3>
+          <p>Tryck <b>Lås upp månaden</b> (Idag, kalendern eller i dagen). Bekräfta igen när du är klar.</p>
+          <h3>Flexen stämmer inte med min arbetsgivares.</h3>
+          <p>Öppna dagen i kalendern och läs <i>Så räknades dagen</i>. Vanliga orsaker: lunch som dras automatiskt, en rastregel, eller en obekräftad dag. Saknas ett startsaldo kan du lägga in det via Excel-importen eller en manuell justering.</p>
+          <h3>Var hamnar mina utlägg?</h3>
+          <p>I <b>Rapport → Utlägg</b>, och i Excel-exporten. Utlägg är fristående från flexen.</p>
+          <h3>Kan jag byta från Stämplare till Justerare?</h3>
+          <p>Ja, när som helst under <b>Mer → Hur du rapporterar</b>. Din data och flex påverkas inte.</p>
+        </section>
+      </main>
+    </div>
+
+    <footer>
+      __APP_NAME__ version __APP_VERSION__ · Manualen och bilderna uppdateras automatiskt när appen ändras.
+    </footer>
+  </body>
+</html>

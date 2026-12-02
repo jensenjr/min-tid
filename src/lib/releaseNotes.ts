@@ -13,6 +13,11 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-02",
+    notes: ["Det finns nu en användarmanual med bilder som uppdateras när appen ändras."],
+  },
+  {
     version: "1.8.0",
     date: "2026-12-02",
     notes: [
