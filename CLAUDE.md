@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Current version: 1.7.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
+> **Current version: 1.9.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
 
 ## Commands
 
@@ -675,13 +675,25 @@ Bump (and add a `CHANGELOG.md` section) whenever you ship anything user-visible 
 1. Edit `package.json` and `server/package.json` to the new version (lockstep).
 2. In `CHANGELOG.md`: move whatever is under `[Unreleased]` into a new `[X.Y.Z] — YYYY-MM-DD` section just above the previous release. Leave a fresh `_Nothing yet._` under `[Unreleased]`. Add the link at the bottom.
 3. Add the version to `RELEASE_NOTES` in `src/lib/releaseNotes.ts` (first in the list, same date): one to three short lines in plain Swedish about what is new or changed for the user. Mer → Om appen shows them under "Nytt i versionen" with a link to the full changelog (`CHANGELOG_URL`, `main`). `releaseNotes.test.ts` fails if the version or a stable CHANGELOG section from 1.0.0 lacks an entry.
-4. `npm run build` to confirm Vite injects the new value.
-5. Commit (`package.json`, `server/package.json`, `CHANGELOG.md`, `releaseNotes.ts`, plus the actual change). Push.
-6. If publishing a GitHub release: tag `vX.Y.Z` and the changelog links resolve.
+4. **User guide.** Update `docs/guide/index.html` for what changed (text, and a new section if there is a new feature), refresh the images with `npm run guide:shots` (needs `npm i --no-save playwright`; if the app's look changed, commit the new PNGs) and set its `guide-reviewed` meta to the new version. `guide.test.ts` fails until you have.
+5. `npm run build` to confirm Vite injects the new value.
+6. Commit (`package.json`, `server/package.json`, `CHANGELOG.md`, `releaseNotes.ts`, the guide and its images, plus the actual change). Push. The guide workflow publishes it.
+7. If publishing a GitHub release: tag `vX.Y.Z` and the changelog links resolve.
 
 ### When work is in flight
 
 Smaller in-progress changes can land under `[Unreleased]` in the changelog without a version bump. When the next deploy goes out, roll `[Unreleased]` into the new version number. Don't ship to users without bumping.
+
+---
+
+## User guide (`docs/guide/`, GitHub Pages)
+
+A Swedish user manual, one static page (`docs/guide/index.html`, no framework) with screenshots in `docs/guide/img/`. It is part of every user-visible change (see "How to bump", step 4).
+
+- **Screenshots** (`scripts/guide-shots.mjs`, `npm run guide:shots`): builds the app, serves `dist/`, drives Chromium (Playwright, installed with `--no-save`, never a dependency) through demo mode (`?demo=1`) with the clock pinned to Wed 2026-03-18 10:20 and `Europe/Stockholm`, and writes the PNGs. Onboarding shots use a fresh visitor with no demo. Stable output: only a change in the app changes the images. To add one, add a `shot(page, "name")` there and a `<figure>` in the page.
+- **Site** (`scripts/build-guide.mjs`, `npm run guide:build`): copies the page and images to `_site/` and fills `__APP_NAME__` (`VITE_APP_NAME`, default min-tid) and `__APP_VERSION__`, so a derived product publishes its own manual with no code change.
+- **Publishing** (`.github/workflows/guide.yml`): on a push to `test` or `main` that touches `src/`, the guide or its scripts, it regenerates the screenshots, builds the site and deploys to GitHub Pages. One-time: Settings → Pages → Source "GitHub Actions".
+- **Freshness**: `<meta name="guide-reviewed">` must equal the `package.json` version (`__tests__/guide.test.ts`, which also checks that every referenced image exists and the table of contents resolves). Write the guide for the user, in plain Swedish, and keep it true to the app's real button names.
 
 ---
 
