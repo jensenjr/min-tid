@@ -17,9 +17,12 @@ const OUTSIDE_LABEL: Record<TravelRules["outside"], string> = {
 /** Mer → "Restidsregler": a row that opens the rules in a bottom sheet. */
 export function TravelRulesRow({
   rules,
+  enabled,
   onChange,
 }: {
   rules: TravelRules;
+  /** Effective on/off (rules.enabled, or on when trips already exist). */
+  enabled: boolean;
   onChange: (next: TravelRules) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -27,17 +30,40 @@ export function TravelRulesRow({
     <>
       <MoreRow
         icon={<Ico name="luggage" />}
-        title="Restidsregler"
-        subtitle={`Restid ${OUTSIDE_LABEL[rules.outside]}`}
+        title="Restid"
+        subtitle={
+          enabled ? `På · restid ${OUTSIDE_LABEL[rules.outside]}` : "Av · används inte i appen"
+        }
         onClick={() => setOpen(true)}
       />
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
-        title="Restidsregler"
-        subtitle="Ändringen gäller alla dagar, även tidigare."
+        title="Restid"
+        subtitle={enabled ? "Ändringen gäller alla dagar, även tidigare." : undefined}
       >
-        <TravelRulesEditor rules={rules} onChange={onChange} />
+        <label className="flex items-start gap-3 mb-4 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(e) => onChange({ ...rules, enabled: e.target.checked })}
+            className="mt-0.5 w-5 h-5 shrink-0 accent-[var(--pc-orange)]"
+          />
+          <span>
+            <span className="block font-bold text-[15px] text-pc-ink">Aktivera restid</span>
+            <span className="block text-[12px] text-pc-muted leading-snug">
+              {enabled
+                ? "Restid kan läggas till under Justera dag och syns i rapporten."
+                : "Restid används inte i appen just nu. Slå på den om du ska registrera restid."}
+            </span>
+          </span>
+        </label>
+        <div className="mb-4 rounded-[14px] bg-pc-apricot border border-pc-line px-4 py-3 text-[12px] text-pc-muted leading-snug">
+          <b className="text-pc-ink">Läs på först.</b> Hur restid ska räknas (till lön, till flex
+          eller inte alls) styrs av ditt avtal och din arbetsgivares regler. Ta reda på vad som
+          gäller för dig innan du använder funktionen.
+        </div>
+        {enabled && <TravelRulesEditor rules={rules} onChange={onChange} />}
         <button
           type="button"
           onClick={() => setOpen(false)}

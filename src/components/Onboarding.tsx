@@ -13,7 +13,10 @@ import {
   netDayMin,
   weeklyNetMin,
   fmtMin,
+  addDaysStr,
+  mondayOfStr,
 } from "../lib/schedule";
+import { ymdLocal } from "../lib/dates";
 import {
   syncRegister,
   syncLogin,
@@ -24,12 +27,15 @@ import {
 } from "../lib/sync";
 import RecoveryKeySheet from "./RecoveryKeySheet";
 import TimeField from "./TimeField";
+import RotationEditor from "./schedule/RotationEditor";
 import { Ico } from "./icons";
 
 export type OnboardingResult = {
   name: string;
   department?: string;
   schedule: WeekSchedule;
+  /** Set when the new user chose a rotating schedule (2–8 weeks, e.g. every other week). */
+  rotation?: { weeks: WeekSchedule[]; anchorMonday: string };
   syncToken?: string;
   syncUsername?: string;
   restoredState?: SyncState;
@@ -301,7 +307,10 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
   const [name, setName] = useState("");
   const [nameErr, setNameErr] = useState("");
   const [department, setDepartment] = useState("");
-  const [schedule, setSchedule] = useState<WeekSchedule>(DEFAULT_SCHEDULE);
+  const [weeks, setWeeks] = useState<WeekSchedule[]>([DEFAULT_SCHEDULE]);
+  const [weekCount, setWeekCount] = useState(1);
+  const [startWeek, setStartWeek] = useState(1);
+  const schedule = weeks[0];
   const [mode, setMode] = useState<ReportingMode>("punch");
   const [startFlex, setStartFlex] = useState<number>(DEFAULT_START_FLEX_MIN);
 
@@ -312,10 +321,18 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
     restoredState?: SyncState,
     syncRev?: number,
   ) {
+    const rotation =
+      !restoredState && weekCount > 1
+        ? {
+            weeks: weeks.slice(0, weekCount),
+            anchorMonday: addDaysStr(mondayOfStr(ymdLocal(new Date())), -(startWeek - 1) * 7),
+          }
+        : undefined;
     onComplete({
       name: name.trim(),
       department: department.trim() || undefined,
       schedule: sched,
+      rotation,
       syncToken,
       syncUsername,
       restoredState,
@@ -648,7 +665,9 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
 
           <button
             onClick={() => {
-              setSchedule(DEFAULT_SCHEDULE);
+              setWeeks([DEFAULT_SCHEDULE]);
+              setWeekCount(1);
+              setStartWeek(1);
               setStep("sync");
             }}
             className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
@@ -693,10 +712,43 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
           Din arbetsvecka
         </h2>
         <p className="text-[12px] text-pc-muted mb-5 text-center">
-          Starttid, sluttid och lunchrast per dag.
+          Starttid, sluttid och lunchrast per dag. Jobbar du varannan vecka eller ett längre
+          rotationsschema väljer du antal veckor nedan.
         </p>
 
-        <WeekScheduleEditor schedule={schedule} onChange={setSchedule} />
+        <RotationEditor
+          weeks={weeks}
+          count={weekCount}
+          currentWeek={weekCount > 1 ? Math.min(startWeek, weekCount) : null}
+          onCountChange={(n) => {
+            setWeeks((prev) => {
+              const next = [...prev];
+              while (next.length < n) next.push(next[0]);
+              return next;
+            });
+            setWeekCount(n);
+            setStartWeek(1);
+          }}
+          onWeekChange={(i, w) => setWeeks((prev) => prev.map((x, j) => (j === i ? w : x)))}
+          onCopyFirstToAll={() => setWeeks((prev) => prev.map(() => prev[0]))}
+        />
+
+        {weekCount > 1 && (
+          <label className="mt-4 w-full flex items-center justify-between gap-3 bg-pc-apricot rounded-[14px] px-4 py-3 border border-pc-line text-[12px] font-bold text-pc-muted">
+            <span>Den här veckan är</span>
+            <select
+              value={startWeek}
+              onChange={(e) => setStartWeek(Number(e.target.value))}
+              className="shrink-0 rounded-[10px] border border-pc-line bg-pc-surface px-2 py-1.5 text-[14px] font-bold text-pc-ink"
+            >
+              {Array.from({ length: weekCount }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  Vecka {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <div className="grid grid-cols-2 gap-3 pt-4 w-full">
           <button onClick={() => setStep("choice")} className="ob-btn-ghost">

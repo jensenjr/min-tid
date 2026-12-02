@@ -1215,7 +1215,15 @@ export default function PunchClock() {
       });
     } else {
       setName(result.name);
-      setSchedules([periodFromWeek(result.schedule)]);
+      setSchedules([
+        result.rotation
+          ? {
+              ...periodFromWeek(result.schedule),
+              anchorMonday: result.rotation.anchorMonday,
+              rotation: { weeks: result.rotation.weeks },
+            }
+          : periodFromWeek(result.schedule),
+      ]);
       setDepartment(result.department);
       if (result.reportingMode) setReportingMode(result.reportingMode);
       if (result.startFlexMin !== undefined) setStartFlexMin(result.startFlexMin);
@@ -1368,6 +1376,7 @@ export default function PunchClock() {
   const weekStartStr = ymdLocal(getWeekMonday(new Date()));
   // Flex = a fold over evaluateDay (src/lib/days.ts). Today counts once it is settled.
   // Everything the views show about a day is derived from this one context.
+  const travelEnabled = travelRules.enabled ?? travel.length > 0;
   const flexCtx: DayContext = {
     sessions,
     absences,
@@ -1385,7 +1394,7 @@ export default function PunchClock() {
     flexBaseDate,
     flexAdjustments,
     // Restid: fills evaluateDay's `travel` field. Does not touch flexDelta (see travel.ts).
-    travelFor: makeTravelFor(travel, travelRules),
+    travelFor: travelEnabled ? makeTravelFor(travel, travelRules) : undefined,
   };
   const flexAll = computeFlex(flexCtx);
   const flexTotal = flexBaseMinutes + flexAll.minutes;
@@ -1507,11 +1516,13 @@ export default function PunchClock() {
         onClick={() => setVacationSheet(true)}
       />
     ),
-    travelRules: <TravelRulesRow rules={travelRules} onChange={setTravelRules} />,
+    travelRules: (
+      <TravelRulesRow rules={travelRules} enabled={travelEnabled} onChange={setTravelRules} />
+    ),
   };
   const reportSlots: ReportSlots = {
     travel: (p) =>
-      p.report.totals.travel.totalMin > 0 ? (
+      travelEnabled && p.report.totals.travel.totalMin > 0 ? (
         <TravelReportRow travel={p.report.totals.travel} />
       ) : null,
     excelExport: (p) => (
@@ -1527,15 +1538,16 @@ export default function PunchClock() {
       <VacationCard compact state={vacationState} today={todayDate} onChange={setVacation} />
     ),
   };
-  const adjustTravelSlot: ReactNode = adjustDate ? (
-    <TravelTimeEditor
-      date={adjustDate}
-      travel={travel}
-      dayConfig={getEffectiveDayConfig(adjustDate, schedules, scheduleExceptions)}
-      rules={travelRules}
-      onChange={setTravel}
-    />
-  ) : null;
+  const adjustTravelSlot: ReactNode =
+    adjustDate && travelEnabled ? (
+      <TravelTimeEditor
+        date={adjustDate}
+        travel={travel}
+        dayConfig={getEffectiveDayConfig(adjustDate, schedules, scheduleExceptions)}
+        rules={travelRules}
+        onChange={setTravel}
+      />
+    ) : null;
 
   const banners = (
     <>
