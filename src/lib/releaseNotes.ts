@@ -13,6 +13,13 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.9.1",
+    date: "2026-12-04",
+    notes: [
+      "Justera dag utgår nu från dina stämplade tider. Lägg bara till lunchen under Rast, så behåller du start och slut.",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-02",
     notes: ["Det finns nu en användarmanual med bilder som uppdateras när appen ändras."],
