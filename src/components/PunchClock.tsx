@@ -1,3 +1,4 @@
+import { punchedDay } from "../lib/punchedDay";
 import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from "react";
 import { APP_NAME } from "../lib/brand";
 import Onboarding, { type OnboardingResult } from "./Onboarding";
@@ -1941,6 +1942,7 @@ export default function PunchClock() {
         cfg={getEffectiveDayConfig(adjustDate ?? todayDate, schedules, scheduleExceptions)}
         current={adjustDate ? dayAdjustments[adjustDate] : undefined}
         hasSessions={adjustDate ? sessionsOn(sessions, adjustDate).length > 0 : false}
+        punched={adjustDate ? punchedDay(sessionsOn(sessions, adjustDate)) : null}
         preview={(adj) =>
           evaluateDay(
             adj.date,
