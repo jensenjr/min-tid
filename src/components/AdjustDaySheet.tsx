@@ -3,6 +3,7 @@ import type { DayConfig } from "../lib/schedule";
 import { type DayEvaluation, fmtDuration, fmtSignedDuration } from "../lib/days";
 import { fmtDateLabel } from "../lib/format";
 import type { DayAdjustment } from "../lib/types";
+import type { PunchedDay } from "../lib/punchedDay";
 import { Label, Sheet } from "./ui";
 import TimeField from "./TimeField";
 
@@ -27,6 +28,7 @@ export default function AdjustDaySheet({
   cfg,
   current,
   hasSessions,
+  punched,
   preview,
   onSave,
   onRemove,
@@ -40,6 +42,8 @@ export default function AdjustDaySheet({
   current?: DayAdjustment;
   /** The day has punched sessions; the adjustment replaces them. */
   hasSessions: boolean;
+  /** What the day's punches say (start, end, break); the sheet starts from it, not the schedule. */
+  punched?: PunchedDay | null;
   /** evaluateDay for this day as if `adj` were saved — drives the live preview. */
   preview: (adj: DayAdjustment) => DayEvaluation;
   onSave: (adj: DayAdjustment) => void;
@@ -56,9 +60,12 @@ export default function AdjustDaySheet({
 
   useEffect(() => {
     if (!open) return;
-    setStart(current?.start ?? (scheduled ? cfg.startTime : ""));
-    setEnd(current?.end ?? (scheduled ? cfg.endTime : ""));
-    setBrk(current?.breakMin !== undefined ? String(current.breakMin) : "");
+    // An earlier adjustment wins, then the punches, then the schedule.
+    const fromPunches = current ? undefined : (punched ?? undefined);
+    setStart(current?.start ?? fromPunches?.start ?? (scheduled ? cfg.startTime : ""));
+    setEnd(current?.end ?? fromPunches?.end ?? (scheduled ? cfg.endTime : ""));
+    const brkMin = current ? current.breakMin : fromPunches?.breakMin;
+    setBrk(brkMin !== undefined ? String(brkMin) : "");
     setNote(current?.note ?? "");
     setErr("");
   }, [open, date]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -109,7 +116,9 @@ export default function AdjustDaySheet({
     >
       {hasSessions && (
         <div className="text-[12px] text-amber-800 bg-amber-50 border border-amber-200 rounded-[14px] px-3 py-2 mb-4 font-semibold">
-          Dagen har stämplingar. Justeringen ersätter dem i beräkningen.
+          {current
+            ? "Dagen har stämplingar. Justeringen ersätter dem i beräkningen."
+            : "Start, slut och rast är hämtade från dina stämplingar. Lägg till lunch under Rast och spara. Justeringen ersätter stämplingarna i beräkningen."}
         </div>
       )}
 
