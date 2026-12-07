@@ -13,6 +13,10 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.9.1] — 2026-12-04
+
+- **Justera dag utgår från dina stämplingar.** Har dagen stämplingar föreslog Justera dag schemats start och slut, så att spara (för att lägga till en lunch) skrev över dina riktiga tider. Nu fylls start och slut i från stämplingarna, och rasten från registrerad rast eller tiden du var utstämplad mellan passen. Bara en ny lunch behöver läggas till under Rast. En tidigare sparad justering går före stämplingarna som förut. Pågår ett pass, eller går dagen över midnatt, hämtas bara starten.
+
 ## [1.9.0] — 2026-12-02
 
 - **Användarmanual på GitHub Pages.** `docs/guide/index.html` är en manual på svenska med skärmbilder: kom igång, Idag, Kalender, Rapport, utlägg och restid, hur flexen räknas, Mer, synk och vanliga frågor. Bilderna tas av `npm run guide:shots` (appens demoläge, fast datum) och manualen byggs och publiceras av `.github/workflows/guide.yml` vid varje ändring i `src/` eller manualen. Namn och version fylls i vid bygget (`__APP_NAME__`, `__APP_VERSION__`). `guide.test.ts` kräver att manualen granskats för aktuell version (`guide-reviewed`).
@@ -470,7 +474,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.9.1...HEAD
+[1.9.1]: https://github.com/jensenjr/min-tid/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/jensenjr/min-tid/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jensenjr/min-tid/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/jensenjr/min-tid/compare/v1.7.0...v1.7.1
