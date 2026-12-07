@@ -2,8 +2,8 @@
  * "Flexibel starttid": how far from the scheduled start a check-in may be before
  * the app asks "stämmer det, eller vill du sätta starttid?".
  *
- * Stored as `AppState.startFlexMin` (minutes, 0 = off). Chosen in onboarding and in
- * Mer → "Flexibel starttid". Only the first check-in of a day is checked: after
+ * Fixed at one hour (`START_FLEX_MIN`); a hidden `?startflex=` link can override it per
+ * device (`START_FLEX_KEY`, never synced). Only the first check-in of a day is checked: after
  * lunch (a second session) nobody wants a question. The check never changes flex;
  * it only decides whether to ask before a session starts at the current time.
  */
@@ -11,33 +11,59 @@ import { isYmd } from "./dates";
 import type { DayConfig } from "./schedule";
 import { parseHm } from "./timeField";
 
-/** The choices offered in onboarding and Mer (0 = never ask). */
-export const START_FLEX_OPTIONS: { min: number; label: string; text: string }[] = [
-  { min: 0, label: "Fråga aldrig", text: "Du stämplar in när du vill, utan fråga." },
-  { min: 15, label: "±15 minuter", text: "För dig som börjar nästan på minuten." },
-  { min: 30, label: "±30 minuter", text: "En halvtimme före eller efter schemats start." },
-  { min: 60, label: "±1 timme", text: "En timme före eller efter schemats start." },
-  { min: 120, label: "±2 timmar", text: "Väldigt flexibel start." },
-];
+/** Fixed for everyone: ask when the first check-in is more than an hour from the schedule. */
+export const START_FLEX_MIN = 60;
 
-/** What new users start with (onboarding pre-selects it). Existing users stay at 0. */
-export const DEFAULT_START_FLEX_MIN = 60;
+/** Device-local override (never synced), set with the hidden `?startflex=<minutes>` link. */
+export const START_FLEX_KEY = "min-tid-startflex";
 
 const MAX_START_FLEX_MIN = 360;
 
-/** A stored or synced value → whole minutes 0–360, or undefined when it is junk. */
+/** A stored or typed value → whole minutes 0–360, or undefined when it is junk. */
 export function validStartFlex(v: unknown): number | undefined {
-  if (typeof v !== "number" || !Number.isFinite(v)) return undefined;
-  const n = Math.round(v);
-  return n >= 0 && n <= MAX_START_FLEX_MIN ? n : undefined;
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+  if (typeof n !== "number" || !Number.isFinite(n)) return undefined;
+  const r = Math.round(n);
+  return r >= 0 && r <= MAX_START_FLEX_MIN ? r : undefined;
 }
 
-/** "±1 timme" / "Fråga aldrig": the subtitle of the Mer row. */
-export function startFlexLabel(min: number): string {
-  const hit = START_FLEX_OPTIONS.find((o) => o.min === min);
-  if (hit) return hit.label;
-  if (min <= 0) return "Fråga aldrig";
-  return min % 60 === 0 ? `±${min / 60} h` : `±${min} min`;
+/** The window in use on this device: the stored override, else the fixed hour. */
+export function readStartFlexMin(): number {
+  try {
+    return validStartFlex(localStorage.getItem(START_FLEX_KEY)) ?? START_FLEX_MIN;
+  } catch {
+    return START_FLEX_MIN;
+  }
+}
+
+/**
+ * Hidden setting: `?startflex=30` (minutes; 0 = never ask; `default` = back to the fixed hour)
+ * is stored on this device and stripped from the address bar. Returns the new window, or
+ * null when the address has no such parameter. Call once on mount.
+ */
+export function consumeStartFlexFromUrl(): number | null {
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get("startflex");
+  if (raw === null) return null;
+  params.delete("startflex");
+  const rest = params.toString();
+  window.history.replaceState(
+    null,
+    "",
+    window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash,
+  );
+  try {
+    if (raw === "default") {
+      localStorage.removeItem(START_FLEX_KEY);
+      return START_FLEX_MIN;
+    }
+    const v = validStartFlex(raw);
+    if (v === undefined) return null;
+    localStorage.setItem(START_FLEX_KEY, String(v));
+    return v;
+  } catch {
+    return null;
+  }
 }
 
 export type StartCheck = {

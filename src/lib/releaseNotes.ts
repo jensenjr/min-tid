@@ -13,6 +13,15 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.10.0",
+    date: "2026-12-07",
+    notes: [
+      "Idag har nu tre knappar bredvid varandra: Stämpla in, Enligt schema och Stämpla ut. Du behöver inte längre välja Stämplare eller Justerare.",
+      "Stämpla ut utan att ha stämplat in frågar När började du? (schemats start är förvald).",
+      "Flexibel starttid är fast en timme och inställningen är borttagen.",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-02",
     notes: ["Det finns nu en användarmanual med bilder som uppdateras när appen ändras."],

@@ -12,8 +12,6 @@ import type { AbsenceEntry, ExpenseEntry, Session } from "../lib/types";
 export type DayActions = {
   /** "Enligt schema" — confirm the day as worked per schedule. */
   enligtSchema: (date: string) => void;
-  /** "Glömde checka in": a session from the scheduled start to now (today only). */
-  forgotCheckIn: (date: string) => void;
   /** Undo a confirmation. */
   undoSchema: (date: string) => void;
   /** Open "Justera dag" (AdjustDaySheet). */

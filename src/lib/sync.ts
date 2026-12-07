@@ -51,7 +51,6 @@ export interface SyncState {
   trackingStartDate?: string;
   scheduleExceptions?: unknown;
   autoLunchThresholdMin?: unknown; // minutes; one session longer than this gets the schedule lunch
-  startFlexMin?: unknown; // minutes either side of the scheduled start before a check-in asks; 0 = off
   minBreak?: unknown; // break rule ({ afterMin, minMin, earliestMin? }) or null = off
   confirmedDays?: unknown; // Record<YYYY-MM-DD, true>
   lockedMonths?: unknown; // Record<YYYY-MM, { at, by }>

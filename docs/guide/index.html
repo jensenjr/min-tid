@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- guide-reviewed: the app version this guide was last checked against. guide.test.ts fails
          when it differs from package.json, so a version bump forces a look at this page. -->
-    <meta name="guide-reviewed" content="1.9.0" />
+    <meta name="guide-reviewed" content="1.10.0" />
     <title>Användarmanual – __APP_NAME__</title>
     <style>
       :root {
@@ -142,27 +142,14 @@
               <img src="img/onb-valkommen.png" alt="Välkomstskärmen" loading="lazy" />
               <figcaption>1. Välj ny eller återkommande användare.</figcaption>
             </figure>
-            <figure class="phone">
-              <img src="img/onb-stil.png" alt="Val av rapporteringsstil" loading="lazy" />
-              <figcaption>2. Hur vill du rapportera?</figcaption>
-            </figure>
           </div>
 
-          <h3>Stämplare eller Justerare</h3>
+          <h3>Inget val att göra</h3>
           <p>
-            <b>Stämplare</b> checkar in och ut, och appen räknar exakta minuter. Startsidan har en
-            stor in/ut-knapp. <b>Justerare</b> utgår från schemat: du bekräftar dagen med
-            <span class="btn">Enligt schema</span> och anger bara avvikelser. Du kan alltid göra
-            båda sakerna, och flexen räknas likadant oavsett val. Valet ändrar du under
-            <kbd>Mer → Hur du rapporterar</kbd>.
-          </p>
-
-          <h3>Flexibel starttid</h3>
-          <p>
-            Checkar du in långt från schemats starttid frågar appen vilken starttid som ska
-            gälla (stämpla nu, enligt schema eller en egen tid). Hur stort avståndet får vara
-            innan appen frågar väljer du i onboarding och under <kbd>Mer → Flexibel starttid</kbd>.
-            0 betyder att appen aldrig frågar.
+            Det finns inget val mellan att stämpla och att följa schemat: startsidan har alla tre
+            knapparna bredvid varandra, och du använder den som passar dagen (se
+            <a href="#idag">Idag</a>). Checkar du in långt från schemats starttid (mer än en
+            timme) frågar appen vilken starttid som ska gälla.
           </p>
 
           <h3>Ditt schema, även varannan vecka</h3>
@@ -197,14 +184,18 @@
           </p>
           <div class="figs">
             <figure class="phone">
-              <img src="img/idag.png" alt="Idag-vyn för en Justerare" loading="lazy" />
-              <figcaption>Idag för en Justerare. En Stämplare ser den stora klockan först.</figcaption>
+              <img src="img/idag.png" alt="Idag-vyn med tre knappar" loading="lazy" />
+              <figcaption>Idag: Stämpla in, Enligt schema och Stämpla ut bredvid varandra.</figcaption>
+            </figure>
+            <figure class="phone">
+              <img src="img/nar-borjade-du.png" alt="Frågan När började du?" loading="lazy" />
+              <figcaption>Stämpla ut utan att ha stämplat in: När började du?</figcaption>
             </figure>
           </div>
           <ul>
-            <li><b>Enligt schema</b> (Justerare) bekräftar att du jobbade som planerat. <b>Ångra</b> finns kvar.</li>
-            <li><b>Checka in / Checka ut</b> stämplar tid. Du kan alltid stämpla, oavsett vald stil.</li>
-            <li><b>Stämpla ut nu</b> / <b>Glömde checka in</b>: skapar ett pass från schemats start till nu, så du slipper skriva tider.</li>
+            <li><b>Stämpla in</b> startar dagen nu. Börjar du långt från schemats start (mer än en timme) frågar appen om du vill stämpla in nu, enligt schema eller på en egen tid.</li>
+            <li><b>Enligt schema</b> bekräftar att du jobbade som planerat. <b>Ångra</b> finns kvar.</li>
+            <li><b>Stämpla ut</b> avslutar passet. Har du inte stämplat in frågar appen <b>När började du?</b> med schemats start förvald, eller <b>Annan tid</b>, och stämplar sedan ut dig nu.</li>
             <li><b>Justera dag</b>: egen start, slut, rast och anteckning. En liten förhandsvisning visar hur flexen påverkas.</li>
             <li><b>Frånvaro</b>: sjuk, VAB, semester, flex, helgdag m.m.</li>
             <li><b>Lägg till utlägg</b> och <b>Lägg till restid</b>: genvägar, se <a href="#utlagg-restid">Utlägg och restid</a>.</li>
@@ -318,8 +309,8 @@
             <tr><td>Rastregel (valfri)</td><td>Du kan slå på en regel som kräver paus efter en viss tid i sträck (förslag: 30 min per 5 timmar). Saknas rasten dras den.</td></tr>
             <tr><td>Frånvaro som sjuk/VAB</td><td>Sänker normen den dagen, ingen flexminus.</td></tr>
             <tr><td>Flexuttag</td><td>Betalas av flexsaldot.</td></tr>
-            <tr><td>Ej bekräftad dag (Justerare)</td><td>Räknas som arbetad enligt schema tills du bekräftar eller justerar.</td></tr>
-            <tr><td>Missad dag (Stämplare)</td><td>Visas under Att åtgärda; ger flexminus tills du rapporterar.</td></tr>
+            <tr><td>Ej bekräftad dag</td><td>Räknas som arbetad enligt schema tills du bekräftar eller justerar.</td></tr>
+            
           </table>
           <p>
             Behöver saldot rättas kan du lägga till en manuell justering i flexkortet
@@ -334,13 +325,8 @@
             <img src="img/mer.png" alt="Mer-fliken" loading="lazy" />
             <figcaption>Mer.</figcaption>
           </figure>
-          <figure class="phone">
-            <img src="img/rapportera.png" alt="Hur du rapporterar" loading="lazy" />
-            <figcaption>Hur du rapporterar: Stämplare eller Justerare.</figcaption>
-          </figure>
           <ul>
             <li><b>Profil</b>: namn och avdelning.</li>
-            <li><b>Hur du rapporterar</b> och <b>Flexibel starttid</b>.</li>
             <li><b>Schema</b> ("Planera dagar"): rotation 1–8 veckor, gäller från datum.</li>
             <li><b>Frånvaroregler</b>: bland annat rastregeln.</li>
             <li><b>Restid</b> (kryssruta, se ovan) och <b>Semester</b> (dagar per år, år som börjar 1 april, halva dagar).</li>
@@ -388,15 +374,15 @@
         <section id="fragor">
           <h2>Vanliga frågor</h2>
           <h3>Jag har glömt checka in.</h3>
-          <p>Tryck <b>Glömde checka in</b> (Stämplare) eller <b>Stämpla ut nu</b> (Justerare) på Idag, eller använd <b>Justera dag</b> för exakta tider.</p>
+          <p>Tryck <b>Stämpla ut</b> på Idag: appen frågar <b>När började du?</b>, med schemats start förvald. Du kan också använda <b>Justera dag</b> för exakta tider.</p>
           <h3>Månaden är låst men jag behöver ändra.</h3>
           <p>Tryck <b>Lås upp månaden</b> (Idag, kalendern eller i dagen). Bekräfta igen när du är klar.</p>
           <h3>Flexen stämmer inte med min arbetsgivares.</h3>
           <p>Öppna dagen i kalendern och läs <i>Så räknades dagen</i>. Vanliga orsaker: lunch som dras automatiskt, en rastregel, eller en obekräftad dag. Saknas ett startsaldo kan du lägga in det via Excel-importen eller en manuell justering.</p>
           <h3>Var hamnar mina utlägg?</h3>
           <p>I <b>Rapport → Utlägg</b>, och i Excel-exporten. Utlägg är fristående från flexen.</p>
-          <h3>Kan jag byta från Stämplare till Justerare?</h3>
-          <p>Ja, när som helst under <b>Mer → Hur du rapporterar</b>. Din data och flex påverkas inte.</p>
+          <h3>Kan jag ändra hur långt från schemat appen frågar om starttid?</h3>
+          <p>Det är fast på en timme för alla. Den som behöver kan ändra det per enhet med en dold länk: lägg <code>?startflex=30</code> (minuter) efter adressen, <code>?startflex=0</code> för att aldrig fråga, eller <code>?startflex=default</code> för att gå tillbaka.</p>
         </section>
       </main>
     </div>

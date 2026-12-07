@@ -102,8 +102,13 @@ const text = (page, t) => page.getByText(t, { exact: true }).first();
 
   await tab(page, "Mer");
   await shot(page, "mer");
-  await text(page, "Hur du rapporterar").click();
-  await shot(page, "rapportera");
+  await tab(page, "Idag");
+  await page
+    .getByRole("button", { name: /Stämpla ut/ })
+    .first()
+    .click();
+  await page.waitForTimeout(400);
+  await shot(page, "nar-borjade-du");
   await page.keyboard.press("Escape");
   await page.reload();
   await page.waitForTimeout(600);
@@ -132,18 +137,6 @@ const text = (page, t) => page.getByText(t, { exact: true }).first();
   await shot(page, "onb-namn");
   await page
     .getByRole("button", { name: /Nästa|Fortsätt/ })
-    .first()
-    .click();
-  await page.waitForTimeout(300);
-  await shot(page, "onb-stil");
-  await page
-    .getByRole("button", { name: /Fortsätt|Nästa/ })
-    .first()
-    .click();
-  await page.waitForTimeout(300);
-  await shot(page, "onb-starttid");
-  await page
-    .getByRole("button", { name: /Fortsätt|Nästa/ })
     .first()
     .click();
   await page.waitForTimeout(300);

@@ -271,7 +271,6 @@ describe("migrateDayStatusState (load() / sync tolerate old data)", () => {
       reportingMode: "punch",
       autoLunchThresholdMin: 300,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: {},
       lockedMonths: {},
       dayAdjustments: {},
@@ -321,7 +320,6 @@ describe("migrateDayStatusState (load() / sync tolerate old data)", () => {
       reportingMode: "schedule",
       autoLunchThresholdMin: 240,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: { "2026-03-02": true },
       lockedMonths: { "2026-03": { at: 5, by: "Anna" }, "2026-02": { at: 3, by: "" } },
       dayAdjustments: {
@@ -382,7 +380,6 @@ describe("mergeDayStatusState (dirty sync merge)", () => {
     expect(mergeDayStatusState(server, local)).toEqual({
       autoLunchThresholdMin: 240,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: { "2026-03-02": true, "2026-03-03": true, "2026-03-04": true },
       lockedMonths: { "2026-01": { at: 1, by: "server" }, "2026-02": { at: 3, by: "local" } },
       dayAdjustments: {
@@ -401,7 +398,6 @@ describe("mergeDayStatusState (dirty sync merge)", () => {
     expect(mergeDayStatusState({}, { confirmedDays: { "2026-03-02": true } })).toEqual({
       autoLunchThresholdMin: 300,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: { "2026-03-02": true },
       lockedMonths: {},
       dayAdjustments: {},

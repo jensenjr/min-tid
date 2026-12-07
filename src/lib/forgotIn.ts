@@ -1,26 +1,25 @@
 /**
- * "Glömde checka in": the user forgot to check in and wants to check out now.
- * The day is taken to have started at the schedule's start time, so the session
- * is schedule start → now. Flex is still left to evaluateDay (lunch and break
+ * "Stämpla ut" without having checked in: the user says when they started and the
+ * session runs from then to now. Flex is still left to evaluateDay (lunch and break
  * rules apply as for any single session).
  */
+import { isYmd } from "./dates";
 import { parseHm } from "./timeField";
 import type { Session } from "./types";
 
 /** Shorter than this is not worth a session (matches the short-punch guard in spirit). */
-const MIN_SESSION_MS = 5 * 60 * 1000;
+export const MIN_SESSION_MS = 5 * 60 * 1000;
 
-/** The session from the scheduled start on `date` to `nowMs`, or null if there is none to make. */
-export function sessionFromScheduleStart(
-  date: string,
-  startTime: string,
-  nowMs: number,
-  id: string,
-): Session | null {
-  const t = parseHm(startTime);
+/** "HH:MM" on local day `date` as a timestamp, or null if either is not valid. */
+export function timeOnDate(date: string, hm: string): number | null {
+  const t = parseHm(hm);
+  if (!t || !isYmd(date)) return null;
   const [y, mo, d] = date.split("-").map(Number);
-  if (!t || !y || !mo || !d) return null;
-  const checkIn = new Date(y, mo - 1, d, t.h, t.m).getTime();
-  if (nowMs - checkIn < MIN_SESSION_MS) return null;
-  return { id, checkIn, checkOut: nowMs, manual: true };
+  return new Date(y, mo - 1, d, t.h, t.m).getTime();
+}
+
+/** The manual session from `startMs` to `nowMs`, or null when it would be under 5 minutes or negative. */
+export function sessionUntilNow(startMs: number, nowMs: number, id: string): Session | null {
+  if (!Number.isFinite(startMs) || nowMs - startMs < MIN_SESSION_MS) return null;
+  return { id, checkIn: startMs, checkOut: nowMs, manual: true };
 }

@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { startFlexCheck, startFlexLabel, validStartFlex } from "../startFlex";
-import { migrateDayStatusState, mergeDayStatusState } from "../confirm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  START_FLEX_MIN,
+  consumeStartFlexFromUrl,
+  readStartFlexMin,
+  startFlexCheck,
+  validStartFlex,
+} from "../startFlex";
 
 const cfg = { active: true, startTime: "08:00" };
 const at = (hm: string, date = "2026-03-04") => {
@@ -45,32 +50,63 @@ describe("startFlexCheck", () => {
   });
 });
 
-describe("validStartFlex / label", () => {
-  it("accepts whole minutes 0–360 and rejects junk", () => {
+describe("validStartFlex", () => {
+  it("accepts whole minutes 0–360 (numbers or text) and rejects junk", () => {
     expect(validStartFlex(60)).toBe(60);
+    expect(validStartFlex("30")).toBe(30);
     expect(validStartFlex(0)).toBe(0);
     expect(validStartFlex(-5)).toBeUndefined();
     expect(validStartFlex(999)).toBeUndefined();
-    expect(validStartFlex("60")).toBeUndefined();
+    expect(validStartFlex("")).toBeUndefined();
+    expect(validStartFlex("x")).toBeUndefined();
     expect(validStartFlex(NaN)).toBeUndefined();
-  });
-  it("labels the presets and odd values", () => {
-    expect(startFlexLabel(0)).toBe("Fråga aldrig");
-    expect(startFlexLabel(60)).toBe("±1 timme");
-    expect(startFlexLabel(45)).toBe("±45 min");
-    expect(startFlexLabel(180)).toBe("±3 h");
   });
 });
 
-describe("persistence", () => {
-  it("defaults to off for existing data and keeps a stored value", () => {
-    expect(migrateDayStatusState({}).startFlexMin).toBe(0);
-    expect(migrateDayStatusState({ startFlexMin: 30 }).startFlexMin).toBe(30);
-    expect(migrateDayStatusState({ startFlexMin: "x" }).startFlexMin).toBe(0);
+describe("hidden ?startflex= override", () => {
+  // The suite runs in node: a tiny window + localStorage stand in for the browser.
+  const loc = { pathname: "/", search: "", hash: "" };
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
+    loc.search = "";
+    vi.stubGlobal("window", {
+      location: loc,
+      history: {
+        replaceState: (_s: unknown, _t: string, url: string) => {
+          const q = url.indexOf("?");
+          loc.search = q < 0 ? "" : url.slice(q).replace(/#.*$/, "");
+        },
+      },
+    });
   });
-  it("merges as a local scalar, an explicit 0 included", () => {
-    expect(mergeDayStatusState({ startFlexMin: 60 }, { startFlexMin: 0 }).startFlexMin).toBe(0);
-    expect(mergeDayStatusState({ startFlexMin: 60 }, {}).startFlexMin).toBe(60);
-    expect(mergeDayStatusState({}, { startFlexMin: 15 }).startFlexMin).toBe(15);
+  const visit = (qs: string) => {
+    loc.search = qs;
+    return consumeStartFlexFromUrl();
+  };
+  it("is one hour until someone sets something else", () => {
+    expect(readStartFlexMin()).toBe(START_FLEX_MIN);
+    expect(START_FLEX_MIN).toBe(60);
+  });
+  it("stores a valid value, strips it from the address and keeps other params", () => {
+    expect(visit("?startflex=30&x=1")).toBe(30);
+    expect(loc.search).toBe("?x=1");
+    expect(readStartFlexMin()).toBe(30);
+  });
+  it("0 turns the question off; default restores the hour", () => {
+    expect(visit("?startflex=0")).toBe(0);
+    expect(readStartFlexMin()).toBe(0);
+    expect(visit("?startflex=default")).toBe(START_FLEX_MIN);
+    expect(readStartFlexMin()).toBe(START_FLEX_MIN);
+  });
+  it("ignores junk but still strips it; no parameter means no change", () => {
+    expect(visit("?startflex=banan")).toBeNull();
+    expect(loc.search).toBe("");
+    expect(readStartFlexMin()).toBe(START_FLEX_MIN);
+    expect(visit("")).toBeNull();
   });
 });

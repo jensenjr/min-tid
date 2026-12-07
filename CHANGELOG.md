@@ -13,6 +13,13 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.10.0] — 2026-12-07
+
+- **Tre knappar på Idag.** Valet mellan Stämplare och Justerare är borta. Idag har alltid **Stämpla in · Enligt schema · Stämpla ut** bredvid varandra, med dagens schema, status och den löpande klockan ovanför. "Hur vill du rapportera?" (onboarding) och Mer → "Hur du rapporterar" är borttagna; nya konton får `reportingMode` "schedule" (obekräftade dagar), befintliga behåller sitt lagrade läge, och flexen räknas som förut. `reportStyle.ts` (`todayLayout`, `REPORT_STYLES`) är borttagen.
+- **Stämpla ut utan att ha stämplat in** frågar **När började du?** (`WhenStartedModal`): schemats start är förvald, eller **Annan tid** med klockan. Passet blir start → nu. Ersätter "Glömde checka in" / "Stämpla ut nu" (`DayActions.forgotCheckIn` borttagen; `forgotIn.ts` har nu `sessionUntilNow` och `timeOnDate`).
+- **Flexibel starttid är fast en timme.** Onboarding-steget och Mer-raden är borttagna, `AppState.startFlexMin` och dess synk likaså. Den som vill ändra det kan göra det per enhet med en dold länk: `?startflex=30` (minuter), `?startflex=0` (fråga aldrig) eller `?startflex=default`; värdet sparas i `localStorage["min-tid-startflex"]` (aldrig synkat) och tas bort ur adressraden (`consumeStartFlexFromUrl`).
+- Manualen och skärmbilderna uppdaterade (ny bild "När började du?").
+
 ## [1.9.0] — 2026-12-02
 
 - **Användarmanual på GitHub Pages.** `docs/guide/index.html` är en manual på svenska med skärmbilder: kom igång, Idag, Kalender, Rapport, utlägg och restid, hur flexen räknas, Mer, synk och vanliga frågor. Bilderna tas av `npm run guide:shots` (appens demoläge, fast datum) och manualen byggs och publiceras av `.github/workflows/guide.yml` vid varje ändring i `src/` eller manualen. Namn och version fylls i vid bygget (`__APP_NAME__`, `__APP_VERSION__`). `guide.test.ts` kräver att manualen granskats för aktuell version (`guide-reviewed`).
