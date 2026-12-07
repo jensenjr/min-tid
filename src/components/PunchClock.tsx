@@ -79,7 +79,6 @@ import {
   evaluateDay,
   fmtSignedDuration,
   liveDayDelta,
-  resolveReportingMode,
   sessionsOn,
   getAbsencesForDate,
   type DayContext,
@@ -245,7 +244,7 @@ function mergeSyncState(server: SyncState, local: SyncState): SyncState {
       parsePeriods(server.schedules) ?? [],
       parsePeriods(local.schedules) ?? [],
     ),
-    reportingMode: local.reportingMode ?? server.reportingMode,
+    reportingMode: "schedule",
     flexBaseMinutes: local.flexBaseMinutes,
     flexBaseDate: local.flexBaseDate,
     flexAdjustments: mergeFlexAdjustments(server.flexAdjustments, local.flexAdjustments),
@@ -769,8 +768,8 @@ export default function PunchClock() {
   const activeSession = sessions.find((s) => !s.checkOut);
   const todaySessions = sessions.filter((s) => ymdLocal(new Date(s.checkIn)) === todayDate);
   const isIn = !!activeSession;
-  // A stored mode always wins; otherwise users with sessions keep punching.
-  const resolvedMode: ReportingMode = reportingMode ?? resolveReportingMode({ sessions });
+  // One way of reporting for everyone (1.10.0): unregistered days are "unconfirmed".
+  const resolvedMode: ReportingMode = "schedule";
   const todayCfg = getEffectiveDayConfig(todayDate, schedules, scheduleExceptions);
 
   // Large phones and desktop show the calendar under Idag (one scroll); the Kalender tab
@@ -1242,8 +1241,7 @@ export default function PunchClock() {
       setDepartment(result.department);
       if (result.reportingMode) setReportingMode(result.reportingMode);
       // Enligt schema users never punch, so nothing else would start the flex clock.
-      if ((result.reportingMode ?? resolvedMode) === "schedule")
-        setTrackingStartDate((prev) => prev ?? todayStr());
+      setTrackingStartDate((prev) => prev ?? todayStr());
     }
     setOnboardingDone(true);
   }
@@ -1414,15 +1412,11 @@ export default function PunchClock() {
   const flexTotal = flexBaseMinutes + flexAll.minutes;
   const flexMonth = computeFlex(flexCtx, { from: monthStartStr, to: todayDate }).minutes;
   const flexWeek = computeFlex(flexCtx, { from: weekStartStr, to: todayDate }).minutes;
-  // "· N dagar saknas" (punch) / "· N ej bekräftade" (schedule) next to the balance.
+  // "· N ej bekräftade" next to the balance.
   const flexAttention =
-    resolvedMode === "punch"
-      ? flexAll.missingDays.length > 0
-        ? `${flexAll.missingDays.length} ${flexAll.missingDays.length === 1 ? "dag saknas" : "dagar saknas"}`
-        : null
-      : flexAll.unconfirmedDays.length > 0
-        ? `${flexAll.unconfirmedDays.length} ej ${flexAll.unconfirmedDays.length === 1 ? "bekräftad" : "bekräftade"}`
-        : null;
+    flexAll.unconfirmedDays.length > 0
+      ? `${flexAll.unconfirmedDays.length} ej ${flexAll.unconfirmedDays.length === 1 ? "bekräftad" : "bekräftade"}`
+      : null;
 
   // Today's evaluation drives "Netto arbetstid", the status chip and the "Idag" figure —
   // liveDayDelta never shows −norm for a day nothing has been worked on yet.
@@ -1471,18 +1465,9 @@ export default function PunchClock() {
     flexAll,
   });
 
-  // Schedule prompts: nudge to check in once the scheduled start has passed (punch mode
-  // only) and to check out after the scheduled end. Dismissible per day; re-evaluated by
+  // Schedule prompt: nudge to check out after the scheduled end. Dismissible per day; re-evaluated by
   // the 10 s tick.
   const nowHM = new Date().toTimeString().slice(0, 5);
-  const showStartBanner =
-    resolvedMode === "punch" &&
-    !isIn &&
-    todayCfg.active &&
-    todaySessions.length === 0 &&
-    nowHM >= todayCfg.startTime &&
-    nowHM < todayCfg.endTime &&
-    !bannerDismissed.includes(`${todayDate}:start`);
   // Sync failure banner: only when sync is actually set up, and only until the
   // user dismisses *this* failure (a newer one shows it again).
   const showSyncErrorBanner =
@@ -1578,19 +1563,6 @@ export default function PunchClock() {
             },
           }}
           onDismiss={() => setConfirmAction(null)}
-        />
-      )}
-      {!confirmAction && showStartBanner && (
-        <ScheduleBanner
-          icon="alarm"
-          text={`Enligt schemat började du ${todayCfg.startTime}. Checka in?`}
-          primary={{ label: "Checka in nu", onClick: () => doCheckIn() }}
-          secondary={{
-            label: `Från ${todayCfg.startTime}`,
-            onClick: () =>
-              doCheckIn(undefined, new Date(`${todayDate}T${todayCfg.startTime}`).getTime()),
-          }}
-          onDismiss={() => dismissBanner("start")}
         />
       )}
       {!confirmAction && showEndBanner && (

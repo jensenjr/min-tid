@@ -240,7 +240,8 @@ function parseAuditLog(raw: unknown): AuditEntry[] {
  */
 export function migrateDayStatusState(raw: RawDayStatus): DayStatusState {
   return {
-    reportingMode: resolveReportingMode(raw),
+    // Everyone reports the same way (1.10.0): a stored "punch" from older builds is dropped.
+    reportingMode: "schedule",
     autoLunchThresholdMin:
       validThreshold(raw.autoLunchThresholdMin) ?? DEFAULT_AUTO_LUNCH_THRESHOLD_MIN,
     minBreak: validMinBreak(raw.minBreak) ?? null,

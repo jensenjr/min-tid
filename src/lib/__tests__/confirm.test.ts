@@ -266,9 +266,9 @@ describe("migrateDayStatusState (load() / sync tolerate old data)", () => {
     flexBaseMinutes: 0,
   };
 
-  it("an old state with sessions gets punch mode and empty defaults", () => {
+  it("an old state with sessions gets schedule mode and empty defaults", () => {
     expect(migrateDayStatusState(oldUser)).toEqual({
-      reportingMode: "punch",
+      reportingMode: "schedule",
       autoLunchThresholdMin: 300,
       minBreak: null,
       confirmedDays: {},
@@ -282,13 +282,9 @@ describe("migrateDayStatusState (load() / sync tolerate old data)", () => {
     expect(migrateDayStatusState({}).reportingMode).toBe("schedule");
   });
 
-  it("the resolved mode is persisted, so it never flips later", () => {
-    const first = migrateDayStatusState({});
-    const saved = JSON.parse(JSON.stringify({ ...first, sessions: oldUser.sessions }));
-    expect(migrateDayStatusState(saved).reportingMode).toBe("schedule");
-    const punch = migrateDayStatusState(oldUser);
-    const savedPunch = JSON.parse(JSON.stringify({ ...punch, sessions: [] }));
-    expect(migrateDayStatusState(savedPunch).reportingMode).toBe("punch");
+  it("everyone gets schedule mode, also a stored punch mode from older builds", () => {
+    expect(migrateDayStatusState({ reportingMode: "punch" }).reportingMode).toBe("schedule");
+    expect(migrateDayStatusState(oldUser).reportingMode).toBe("schedule");
   });
 
   it("keeps valid values and drops garbage", () => {
