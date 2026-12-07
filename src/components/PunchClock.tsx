@@ -9,8 +9,14 @@ import SettingsModal from "./SettingsModal";
 import SyncModal from "./SyncModal";
 import FlexBreakdownModal from "./FlexBreakdownModal";
 import LatePunchoutModal from "./LatePunchoutModal";
+import WhenStartedModal from "./WhenStartedModal";
 import StartTimeModal from "./StartTimeModal";
-import { startFlexCheck, type StartCheck } from "../lib/startFlex";
+import {
+  consumeStartFlexFromUrl,
+  readStartFlexMin,
+  startFlexCheck,
+  type StartCheck,
+} from "../lib/startFlex";
 import AutomationModal from "./AutomationModal";
 import SessionModal, { type DayBlock } from "./SessionModal";
 import DayExceptionModal from "./DayExceptionModal";
@@ -68,13 +74,12 @@ import {
   legacyScheduleOf,
   getEffectiveDayConfig,
 } from "../lib/schedule";
-import { sessionFromScheduleStart } from "../lib/forgotIn";
+import { sessionUntilNow } from "../lib/forgotIn";
 import { ymdLocal, todayLocal as todayStr, getWeekMonday, isYmd } from "../lib/dates";
 import {
   evaluateDay,
   fmtSignedDuration,
   liveDayDelta,
-  resolveReportingMode,
   sessionsOn,
   getAbsencesForDate,
   type DayContext,
@@ -240,7 +245,7 @@ function mergeSyncState(server: SyncState, local: SyncState): SyncState {
       parsePeriods(server.schedules) ?? [],
       parsePeriods(local.schedules) ?? [],
     ),
-    reportingMode: local.reportingMode ?? server.reportingMode,
+    reportingMode: "schedule",
     flexBaseMinutes: local.flexBaseMinutes,
     flexBaseDate: local.flexBaseDate,
     flexAdjustments: mergeFlexAdjustments(server.flexAdjustments, local.flexAdjustments),
@@ -291,7 +296,8 @@ export default function PunchClock() {
   const [reportingMode, setReportingMode] = useState<ReportingMode | undefined>(boot.reportingMode);
   const [autoLunchThresholdMin, setAutoLunchThresholdMin] = useState(boot.autoLunchThresholdMin);
   const [minBreak, setMinBreak] = useState<MinBreakRule | null>(boot.minBreak ?? null);
-  const [startFlexMin, setStartFlexMin] = useState<number>(boot.startFlexMin ?? 0);
+  // Fixed hour, or this device's hidden `?startflex=` override (src/lib/startFlex.ts).
+  const [startFlexMin, setStartFlexMin] = useState<number>(readStartFlexMin);
   const [confirmedDays, setConfirmedDays] = useState<Record<string, true>>(
     boot.confirmedDays ?? {},
   );
@@ -348,6 +354,8 @@ export default function PunchClock() {
     check: StartCheck;
     source?: ActionSource;
   } | null>(null);
+  // "Stämpla ut" with no check-in today asks "När började du?" first.
+  const [whenStartedOpen, setWhenStartedOpen] = useState(false);
   const [confirmSheet, setConfirmSheet] = useState<{
     kind: "confirm" | "unlock";
     month: string;
@@ -443,6 +451,8 @@ export default function PunchClock() {
   useEffect(() => {
     // ?action=in|out|toggle from a QR code / NFC tag / WiFi automation.
     // Parked in state and executed by the effect below once onboarding is done.
+    const flexOverride = consumeStartFlexFromUrl();
+    if (flexOverride !== null) setStartFlexMin(flexOverride);
     const urlAction = consumeActionFromUrl();
     // A QR/NFC punch must never land in the demo (and the dedupe key is a real-app key).
     if (urlAction && !demo) setPendingAction(urlAction);
@@ -515,7 +525,6 @@ export default function PunchClock() {
     setReportingMode(ds.reportingMode);
     setAutoLunchThresholdMin(ds.autoLunchThresholdMin);
     setMinBreak(ds.minBreak);
-    setStartFlexMin(ds.startFlexMin);
     setConfirmedDays(ds.confirmedDays);
     setLockedMonths(ds.lockedMonths);
     setDayAdjustments(ds.dayAdjustments);
@@ -655,7 +664,6 @@ export default function PunchClock() {
         scheduleExceptions,
         autoLunchThresholdMin,
         minBreak,
-        startFlexMin,
         confirmedDays,
         lockedMonths,
         dayAdjustments,
@@ -682,7 +690,6 @@ export default function PunchClock() {
       scheduleExceptions,
       autoLunchThresholdMin,
       minBreak,
-      startFlexMin,
       confirmedDays,
       lockedMonths,
       dayAdjustments,
@@ -714,7 +721,6 @@ export default function PunchClock() {
     scheduleExceptions,
     autoLunchThresholdMin,
     minBreak,
-    startFlexMin,
     confirmedDays,
     lockedMonths,
     dayAdjustments,
@@ -763,8 +769,8 @@ export default function PunchClock() {
   const activeSession = sessions.find((s) => !s.checkOut);
   const todaySessions = sessions.filter((s) => ymdLocal(new Date(s.checkIn)) === todayDate);
   const isIn = !!activeSession;
-  // A stored mode always wins; otherwise users with sessions keep punching.
-  const resolvedMode: ReportingMode = reportingMode ?? resolveReportingMode({ sessions });
+  // One way of reporting for everyone (1.10.0): unregistered days are "unconfirmed".
+  const resolvedMode: ReportingMode = "schedule";
   const todayCfg = getEffectiveDayConfig(todayDate, schedules, scheduleExceptions);
 
   // Large phones and desktop show the calendar under Idag (one scroll); the Kalender tab
@@ -833,6 +839,27 @@ export default function PunchClock() {
     } else {
       requestCheckIn();
     }
+  }
+
+  /** The "Stämpla ut" button: check out, or ask when the day began if nobody checked in. */
+  function handleCheckOut() {
+    if (isIn) {
+      handlePunch();
+      return;
+    }
+    if (blockIfLocked(todayDate)) return;
+    setWhenStartedOpen(true);
+  }
+
+  function handleWhenStarted(startMs: number) {
+    setWhenStartedOpen(false);
+    const s = sessionUntilNow(startMs, now(), crypto.randomUUID());
+    if (!s) {
+      showToast("Starttiden måste vara minst 5 minuter före nu.");
+      return;
+    }
+    addSessions([s]);
+    showToast(`Utstämplad ${fmtTime(s.checkOut ?? now())} (start ${fmtTime(s.checkIn)})`);
   }
 
   /**
@@ -1086,19 +1113,6 @@ export default function PunchClock() {
       setConfirmedDays(r.confirmedDays);
       showToast("Bekräftad enligt schema");
     },
-    forgotCheckIn(date) {
-      if (blockIfLocked(date)) return;
-      const cfg = getEffectiveDayConfig(date, schedules, scheduleExceptions);
-      const s = sessionFromScheduleStart(date, cfg.startTime, now(), crypto.randomUUID());
-      if (!s) {
-        showToast("Det är för tidigt – schemat har nyss börjat.");
-        return;
-      }
-      addSessions([s]);
-      showToast(
-        `Utcheckad ${fmtTime(s.checkOut ?? now())} (start ${fmtTime(s.checkIn)} enligt schema)`,
-      );
-    },
     undoSchema(date) {
       if (blockIfLocked(date)) return;
       const r = unconfirmDay(date, { lockedMonths, confirmedDays });
@@ -1227,10 +1241,8 @@ export default function PunchClock() {
       ]);
       setDepartment(result.department);
       if (result.reportingMode) setReportingMode(result.reportingMode);
-      if (result.startFlexMin !== undefined) setStartFlexMin(result.startFlexMin);
       // Enligt schema users never punch, so nothing else would start the flex clock.
-      if ((result.reportingMode ?? resolvedMode) === "schedule")
-        setTrackingStartDate((prev) => prev ?? todayStr());
+      setTrackingStartDate((prev) => prev ?? todayStr());
     }
     setOnboardingDone(true);
   }
@@ -1401,15 +1413,11 @@ export default function PunchClock() {
   const flexTotal = flexBaseMinutes + flexAll.minutes;
   const flexMonth = computeFlex(flexCtx, { from: monthStartStr, to: todayDate }).minutes;
   const flexWeek = computeFlex(flexCtx, { from: weekStartStr, to: todayDate }).minutes;
-  // "· N dagar saknas" (punch) / "· N ej bekräftade" (schedule) next to the balance.
+  // "· N ej bekräftade" next to the balance.
   const flexAttention =
-    resolvedMode === "punch"
-      ? flexAll.missingDays.length > 0
-        ? `${flexAll.missingDays.length} ${flexAll.missingDays.length === 1 ? "dag saknas" : "dagar saknas"}`
-        : null
-      : flexAll.unconfirmedDays.length > 0
-        ? `${flexAll.unconfirmedDays.length} ej ${flexAll.unconfirmedDays.length === 1 ? "bekräftad" : "bekräftade"}`
-        : null;
+    flexAll.unconfirmedDays.length > 0
+      ? `${flexAll.unconfirmedDays.length} ej ${flexAll.unconfirmedDays.length === 1 ? "bekräftad" : "bekräftade"}`
+      : null;
 
   // Today's evaluation drives "Netto arbetstid", the status chip and the "Idag" figure —
   // liveDayDelta never shows −norm for a day nothing has been worked on yet.
@@ -1458,18 +1466,9 @@ export default function PunchClock() {
     flexAll,
   });
 
-  // Schedule prompts: nudge to check in once the scheduled start has passed (punch mode
-  // only) and to check out after the scheduled end. Dismissible per day; re-evaluated by
+  // Schedule prompt: nudge to check out after the scheduled end. Dismissible per day; re-evaluated by
   // the 10 s tick.
   const nowHM = new Date().toTimeString().slice(0, 5);
-  const showStartBanner =
-    resolvedMode === "punch" &&
-    !isIn &&
-    todayCfg.active &&
-    todaySessions.length === 0 &&
-    nowHM >= todayCfg.startTime &&
-    nowHM < todayCfg.endTime &&
-    !bannerDismissed.includes(`${todayDate}:start`);
   // Sync failure banner: only when sync is actually set up, and only until the
   // user dismisses *this* failure (a newer one shows it again).
   const showSyncErrorBanner =
@@ -1565,19 +1564,6 @@ export default function PunchClock() {
             },
           }}
           onDismiss={() => setConfirmAction(null)}
-        />
-      )}
-      {!confirmAction && showStartBanner && (
-        <ScheduleBanner
-          icon="alarm"
-          text={`Enligt schemat började du ${todayCfg.startTime}. Checka in?`}
-          primary={{ label: "Checka in nu", onClick: () => doCheckIn() }}
-          secondary={{
-            label: `Från ${todayCfg.startTime}`,
-            onClick: () =>
-              doCheckIn(undefined, new Date(`${todayDate}T${todayCfg.startTime}`).getTime()),
-          }}
-          onDismiss={() => dismissBanner("start")}
         />
       )}
       {!confirmAction && showEndBanner && (
@@ -1727,7 +1713,6 @@ export default function PunchClock() {
             <div className="w-full md:max-w-3xl lg:max-w-5xl mx-auto">
               {shownView === "today" && (
                 <Today
-                  mode={resolvedMode}
                   today={todayDate}
                   evaluation={todayEval}
                   cfg={todayCfg}
@@ -1752,7 +1737,8 @@ export default function PunchClock() {
                   liveMs={liveMs}
                   leave={leave}
                   isLongSession={isLongSession}
-                  onPunch={handlePunch}
+                  onCheckIn={() => requestCheckIn()}
+                  onCheckOut={handleCheckOut}
                   onFixLongSession={() => setLatePunchoutOpen(true)}
                   onOpenFlex={() => setFlexBreakdownOpen(true)}
                   travelEnabled={travelEnabled}
@@ -1811,7 +1797,6 @@ export default function PunchClock() {
                 <More
                   name={name}
                   department={department}
-                  mode={resolvedMode}
                   syncToken={syncToken}
                   syncStatus={syncStatus}
                   syncedAt={syncedAt}
@@ -1819,11 +1804,6 @@ export default function PunchClock() {
                   slots={moreSlots}
                   onOpenProfile={() => setSettingsModal(true)}
                   onOpenSchedule={() => setScheduleModal(true)}
-                  onSetMode={(mode) => {
-                    setReportingMode(mode);
-                    // Schedule-mode users never punch: anchor the flex start so days count.
-                    if (mode === "schedule") anchorTracking(todayDate);
-                  }}
                   demo={demo}
                   onSetupSync={() => !demo && setSyncModal(true)}
                   onOpenSyncAccount={() => setSettingsModal(true)}
@@ -1833,8 +1813,6 @@ export default function PunchClock() {
                   onOpenAutomation={() => setAutomationModal(true)}
                   breakRule={minBreak}
                   onSetBreakRule={setMinBreak}
-                  startFlexMin={startFlexMin}
-                  onSetStartFlex={setStartFlexMin}
                 />
               )}
               <div className="h-4" />
@@ -2060,6 +2038,16 @@ export default function PunchClock() {
           nowMs={now()}
           onCancel={() => setStartPrompt(null)}
           onChoose={handleStartChoice}
+        />
+      )}
+
+      {whenStartedOpen && (
+        <WhenStartedModal
+          date={todayDate}
+          scheduledStart={todayCfg.active ? todayCfg.startTime : null}
+          nowMs={now()}
+          onCancel={() => setWhenStartedOpen(false)}
+          onChoose={handleWhenStarted}
         />
       )}
 

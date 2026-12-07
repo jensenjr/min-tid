@@ -266,12 +266,11 @@ describe("migrateDayStatusState (load() / sync tolerate old data)", () => {
     flexBaseMinutes: 0,
   };
 
-  it("an old state with sessions gets punch mode and empty defaults", () => {
+  it("an old state with sessions gets schedule mode and empty defaults", () => {
     expect(migrateDayStatusState(oldUser)).toEqual({
-      reportingMode: "punch",
+      reportingMode: "schedule",
       autoLunchThresholdMin: 300,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: {},
       lockedMonths: {},
       dayAdjustments: {},
@@ -283,13 +282,9 @@ describe("migrateDayStatusState (load() / sync tolerate old data)", () => {
     expect(migrateDayStatusState({}).reportingMode).toBe("schedule");
   });
 
-  it("the resolved mode is persisted, so it never flips later", () => {
-    const first = migrateDayStatusState({});
-    const saved = JSON.parse(JSON.stringify({ ...first, sessions: oldUser.sessions }));
-    expect(migrateDayStatusState(saved).reportingMode).toBe("schedule");
-    const punch = migrateDayStatusState(oldUser);
-    const savedPunch = JSON.parse(JSON.stringify({ ...punch, sessions: [] }));
-    expect(migrateDayStatusState(savedPunch).reportingMode).toBe("punch");
+  it("everyone gets schedule mode, also a stored punch mode from older builds", () => {
+    expect(migrateDayStatusState({ reportingMode: "punch" }).reportingMode).toBe("schedule");
+    expect(migrateDayStatusState(oldUser).reportingMode).toBe("schedule");
   });
 
   it("keeps valid values and drops garbage", () => {
@@ -321,7 +316,6 @@ describe("migrateDayStatusState (load() / sync tolerate old data)", () => {
       reportingMode: "schedule",
       autoLunchThresholdMin: 240,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: { "2026-03-02": true },
       lockedMonths: { "2026-03": { at: 5, by: "Anna" }, "2026-02": { at: 3, by: "" } },
       dayAdjustments: {
@@ -382,7 +376,6 @@ describe("mergeDayStatusState (dirty sync merge)", () => {
     expect(mergeDayStatusState(server, local)).toEqual({
       autoLunchThresholdMin: 240,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: { "2026-03-02": true, "2026-03-03": true, "2026-03-04": true },
       lockedMonths: { "2026-01": { at: 1, by: "server" }, "2026-02": { at: 3, by: "local" } },
       dayAdjustments: {
@@ -401,7 +394,6 @@ describe("mergeDayStatusState (dirty sync merge)", () => {
     expect(mergeDayStatusState({}, { confirmedDays: { "2026-03-02": true } })).toEqual({
       autoLunchThresholdMin: 300,
       minBreak: null,
-      startFlexMin: 0,
       confirmedDays: { "2026-03-02": true },
       lockedMonths: {},
       dayAdjustments: {},

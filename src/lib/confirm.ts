@@ -28,7 +28,6 @@ import {
   validMinBreak,
   validThreshold,
 } from "./days";
-import { validStartFlex } from "./startFlex";
 import type { AuditAction, AuditEntry, DayAdjustment, LockedMonth, ReportingMode } from "./types";
 
 type Locks = { lockedMonths?: Record<string, LockedMonth> };
@@ -165,8 +164,6 @@ export type DayStatusState = {
   autoLunchThresholdMin: number;
   /** Break rule, null = off (the default; min-tid users turn it on in Frånvaroregler). */
   minBreak: MinBreakRule | null;
-  /** "Flexibel starttid": minutes either side of the scheduled start; 0 = never ask. */
-  startFlexMin: number;
   confirmedDays: Record<string, true>;
   lockedMonths: Record<string, LockedMonth>;
   dayAdjustments: Record<string, DayAdjustment>;
@@ -179,7 +176,6 @@ export type RawDayStatus = {
   sessions?: unknown;
   autoLunchThresholdMin?: unknown;
   minBreak?: unknown;
-  startFlexMin?: unknown;
   confirmedDays?: unknown;
   lockedMonths?: unknown;
   dayAdjustments?: unknown;
@@ -244,11 +240,11 @@ function parseAuditLog(raw: unknown): AuditEntry[] {
  */
 export function migrateDayStatusState(raw: RawDayStatus): DayStatusState {
   return {
-    reportingMode: resolveReportingMode(raw),
+    // Everyone reports the same way (1.10.0): a stored "punch" from older builds is dropped.
+    reportingMode: "schedule",
     autoLunchThresholdMin:
       validThreshold(raw.autoLunchThresholdMin) ?? DEFAULT_AUTO_LUNCH_THRESHOLD_MIN,
     minBreak: validMinBreak(raw.minBreak) ?? null,
-    startFlexMin: validStartFlex(raw.startFlexMin) ?? 0,
     confirmedDays: parseConfirmedDays(raw.confirmedDays),
     lockedMonths: parseLockedMonths(raw.lockedMonths),
     dayAdjustments: parseDayAdjustments(raw.dayAdjustments),
@@ -279,8 +275,6 @@ export function mergeDayStatusState(
       local.minBreak !== undefined
         ? (validMinBreak(local.minBreak) ?? null)
         : (validMinBreak(server.minBreak) ?? null),
-    // Also a local scalar (0 = off is a choice, not a missing value).
-    startFlexMin: validStartFlex(local.startFlexMin) ?? validStartFlex(server.startFlexMin) ?? 0,
     confirmedDays: {
       ...parseConfirmedDays(server.confirmedDays),
       ...parseConfirmedDays(local.confirmedDays),

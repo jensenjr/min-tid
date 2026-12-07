@@ -13,6 +13,14 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.10.0] — 2026-12-07
+
+- **Tre knappar på Idag.** Valet mellan Stämplare och Justerare är borta. Idag har alltid **Stämpla in · Enligt schema · Stämpla ut** bredvid varandra, med dagens schema, status och den löpande klockan ovanför. "Hur vill du rapportera?" (onboarding) och Mer → "Hur du rapporterar" är borttagna; alla får samma läge (`reportingMode` "schedule", dagar utan registrering är obekräftade i stället för saknade). **OBS:** den som tidigare var Stämplare får sina oregistrerade dagar räknade enligt schema i stället för som flexminus, och påminnelsen "Enligt schemat började du … checka in?" är borttagen. `reportStyle.ts` (`todayLayout`, `REPORT_STYLES`) är borttagen.
+- **Stämpla ut utan att ha stämplat in** frågar **När började du?** (`WhenStartedModal`): schemats start är förvald, eller **Annan tid** med klockan. Passet blir start → nu. Ersätter "Glömde checka in" / "Stämpla ut nu" (`DayActions.forgotCheckIn` borttagen; `forgotIn.ts` har nu `sessionUntilNow` och `timeOnDate`).
+- **Flexibel starttid är fast en timme.** Onboarding-steget och Mer-raden är borttagna, `AppState.startFlexMin` och dess synk likaså. Den som vill ändra det kan göra det per enhet med en dold länk: `?startflex=30` (minuter), `?startflex=0` (fråga aldrig) eller `?startflex=default`; värdet sparas i `localStorage["min-tid-startflex"]` (aldrig synkat) och tas bort ur adressraden (`consumeStartFlexFromUrl`).
+- **Frånvaron "Flex" heter nu "Flex ledig".** Den tas från flexsaldot och kan vara en hel eller halv dag (25/50/75 % eller timmar), så du kan till exempel ta VAB en halv dag och flex ledig en halv dag. Excel-mallen behåller namnet "Flex".
+- Manualen och skärmbilderna uppdaterade (ny bild "När började du?").
+
 ## [1.9.1] — 2026-12-04
 
 - **Justera dag utgår från dina stämplingar.** Har dagen stämplingar föreslog Justera dag schemats start och slut, så att spara (för att lägga till en lunch) skrev över dina riktiga tider. Nu fylls start och slut i från stämplingarna, och rasten från registrerad rast eller tiden du var utstämplad mellan passen. Bara en ny lunch behöver läggas till under Rast. En tidigare sparad justering går före stämplingarna som förut. Pågår ett pass, eller går dagen över midnatt, hämtas bara starten.
