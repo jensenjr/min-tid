@@ -35,7 +35,7 @@ export const ABSENCE_META: Record<AbsenceCategory, { icon: IconName; label: stri
   tjansteledighet: { icon: "briefcase", label: "Tjänsteledighet" },
   obetald: { icon: "coinOff", label: "Obetald ledighet" },
   overtid_betald: { icon: "coins", label: "Övertid (betald)" },
-  flex: { icon: "hourglass", label: "Flex" },
+  flex: { icon: "hourglass", label: "Flex ledig" },
   helgdag: { icon: "flag", label: "Helgdag (röd dag)" },
 };
 
