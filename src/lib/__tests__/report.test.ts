@@ -11,7 +11,7 @@ import {
   rangePeriod,
 } from "../report";
 import { EXPENSE_META } from "../../components/ExpenseModal";
-import type { ExpenseEntry } from "../types";
+import type { ExpenseEntry, TravelEntry } from "../types";
 import { absence, at, session } from "./helpers";
 
 // Wednesday 2026-10-14, 18:00 local. Default schedule: Mon–Fri 08:00–17:00, 60 min lunch.
@@ -214,6 +214,40 @@ describe("buildShareText", () => {
     expect(text).toContain("Parkering");
     expect(text).not.toContain("Kost");
     expect(text).toContain("Total utlägg: 60 kr");
+  });
+
+  it("lists trips and expenses under separate headings, only for the period", () => {
+    const travel: TravelEntry[] = [
+      { id: "t1", date: "2026-10-06", from: "08:00", to: "10:30", destination: "Kund AB" },
+      { id: "t2", date: "2026-11-02", from: "09:00", to: "10:00" },
+    ];
+    const text = buildShareText(buildReport(ctx(), "2026-10-05", "2026-10-14"), {
+      name: "",
+      periodLabel: "Oktober 2026",
+      expenses,
+      travel,
+      mode: "punch",
+    });
+    const resor = text.indexOf("── Resor ──");
+    const utlagg = text.indexOf("── Utlägg ──");
+    expect(resor).toBeGreaterThan(-1);
+    expect(utlagg).toBeGreaterThan(resor);
+    const resorBlock = text.slice(resor, utlagg);
+    expect(resorBlock).toContain("2026-10-06: 08:00–10:30 · Kund AB (2 h 30 min)");
+    expect(resorBlock).not.toContain("2026-11-02");
+    expect(resorBlock).not.toContain("Parkering");
+    expect(text.slice(utlagg)).toContain("Parkering");
+  });
+
+  it("has no Resor heading without trips", () => {
+    const text = buildShareText(buildReport(ctx(), "2026-10-05", "2026-10-14"), {
+      name: "",
+      periodLabel: "x",
+      expenses,
+      travel: [],
+      mode: "punch",
+    });
+    expect(text).not.toContain("── Resor ──");
   });
 
   it("says so when the period is empty", () => {

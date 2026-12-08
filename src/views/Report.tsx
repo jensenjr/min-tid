@@ -12,7 +12,7 @@ import {
   rangePeriod,
 } from "../lib/report";
 import { todayLocal } from "../lib/dates";
-import type { ExpenseEntry } from "../lib/types";
+import type { ExpenseEntry, TravelEntry } from "../lib/types";
 import { type ReportSlots, renderSlot } from "./types";
 import { Ico } from "../components/icons";
 
@@ -27,6 +27,7 @@ type PeriodType = "month" | "range";
 export default function Report({
   ctx,
   expenses,
+  travel,
   name,
   slots,
   focusExpenses,
@@ -35,6 +36,8 @@ export default function Report({
 }: {
   ctx: DayContext;
   expenses: ExpenseEntry[];
+  /** Trips (Restid), listed under "Resor" in the share text. */
+  travel?: TravelEntry[];
   name: string;
   /** Wave 3 integration slots: travel (PR 8), vacation (PR 7), excelExport (PR 6). */
   slots?: ReportSlots;
@@ -93,6 +96,7 @@ export default function Report({
         name,
         periodLabel: period.label,
         expenses,
+        travel,
         mode: ctx.reportingMode,
       }),
     );
