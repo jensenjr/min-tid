@@ -1812,6 +1812,7 @@ export default function PunchClock() {
                 <Report
                   ctx={flexCtx}
                   expenses={expenses}
+                  travel={travel}
                   name={name}
                   slots={reportSlots}
                   focusExpenses={focusExpenses}
