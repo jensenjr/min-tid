@@ -11,7 +11,9 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+
+- The pill at the top right (LIVE / SYNKA) is now a button that syncs on tap, the same as "Hämta nu" in settings. Gives installed PWAs, which have no pull-to-refresh, a quick manual sync.
 
 ## [1.10.0] — 2026-12-07
 

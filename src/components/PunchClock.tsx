@@ -1676,11 +1676,38 @@ export default function PunchClock() {
               </div>
             </div>
             <div className="shrink-0 flex items-center gap-2">
-              {isIn && (
-                <div className="shrink-0 flex items-center gap-1.5 bg-pc-orange/10 text-pc-orange-deep px-3 py-1.5 rounded-full">
-                  <span className="w-2 h-2 rounded-full bg-pc-orange animate-pulse" />
-                  <span className="text-[12px] font-bold">LIVE</span>
-                </div>
+              {syncToken && !demo ? (
+                // Doubles as "Hämta nu": a PWA has no pull-to-refresh, so this is the quick
+                // manual way to sync when web and phone differ.
+                <button
+                  type="button"
+                  onClick={() => void pullNow({ manual: true })}
+                  disabled={syncStatus === "pulling" || syncStatus === "syncing"}
+                  aria-label="Synka nu"
+                  className="shrink-0 flex items-center gap-1.5 bg-pc-orange/10 text-pc-orange-deep px-3 py-1.5 rounded-full active:scale-95 transition-transform disabled:opacity-70"
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full bg-pc-orange ${
+                      isIn || syncStatus === "pulling" || syncStatus === "syncing"
+                        ? "animate-pulse"
+                        : ""
+                    }`}
+                  />
+                  <span className="text-[12px] font-bold">
+                    {syncStatus === "pulling" || syncStatus === "syncing"
+                      ? "SYNKAR…"
+                      : isIn
+                        ? "LIVE"
+                        : "SYNKA"}
+                  </span>
+                </button>
+              ) : (
+                isIn && (
+                  <div className="shrink-0 flex items-center gap-1.5 bg-pc-orange/10 text-pc-orange-deep px-3 py-1.5 rounded-full">
+                    <span className="w-2 h-2 rounded-full bg-pc-orange animate-pulse" />
+                    <span className="text-[12px] font-bold">LIVE</span>
+                  </div>
+                )
               )}
               <ThemeToggle />
             </div>
