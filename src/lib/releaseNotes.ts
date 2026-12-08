@@ -13,6 +13,13 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.10.1",
+    date: "2026-12-08",
+    notes: [
+      "Pillen uppe till höger (LIVE / SYNKA) synkar nu direkt när du trycker på den, som Hämta nu. Smidigt i appen på hemskärmen.",
+    ],
+  },
+  {
     version: "1.10.0",
     date: "2026-12-07",
     notes: [

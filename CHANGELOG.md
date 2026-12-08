@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.10.1] — 2026-12-08
+
+### Changed
+
+- The pill at the top right (LIVE / SYNKA) is now a button that syncs on tap, the same as "Hämta nu" in settings. Gives installed PWAs, which have no pull-to-refresh, a quick manual sync.
+
 ## [1.10.0] — 2026-12-07
 
 - **Tre knappar på Idag.** Valet mellan Stämplare och Justerare är borta. Idag har alltid **Stämpla in · Enligt schema · Stämpla ut** bredvid varandra, med dagens schema, status och den löpande klockan ovanför. "Hur vill du rapportera?" (onboarding) och Mer → "Hur du rapporterar" är borttagna; alla får samma läge (`reportingMode` "schedule", dagar utan registrering är obekräftade i stället för saknade). **OBS:** den som tidigare var Stämplare får sina oregistrerade dagar räknade enligt schema i stället för som flexminus, och påminnelsen "Enligt schemat började du … checka in?" är borttagen. `reportStyle.ts` (`todayLayout`, `REPORT_STYLES`) är borttagen.
@@ -482,7 +488,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.9.1...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/jensenjr/min-tid/compare/v1.10.0...v1.10.1
 [1.9.1]: https://github.com/jensenjr/min-tid/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/jensenjr/min-tid/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jensenjr/min-tid/compare/v1.7.1...v1.8.0
