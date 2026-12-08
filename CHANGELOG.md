@@ -11,6 +11,10 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.10.1] — 2026-12-08
+
 ### Changed
 
 - The pill at the top right (LIVE / SYNKA) is now a button that syncs on tap, the same as "Hämta nu" in settings. Gives installed PWAs, which have no pull-to-refresh, a quick manual sync.
@@ -484,7 +488,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.9.1...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/jensenjr/min-tid/compare/v1.10.0...v1.10.1
 [1.9.1]: https://github.com/jensenjr/min-tid/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/jensenjr/min-tid/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/jensenjr/min-tid/compare/v1.7.1...v1.8.0
