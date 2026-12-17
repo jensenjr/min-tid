@@ -13,6 +13,14 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/omtag/v1/
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-17",
+    notes: [
+      "Spara resor du gör ofta som resmål: ett tryck lägger till restid och km-ersättning.",
+      "Spara återkommande utgifter och välj bara datum när de händer.",
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-11-02",
     notes: [
