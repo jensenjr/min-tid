@@ -15,7 +15,14 @@ import {
   sessionsOn,
 } from "./days";
 import { weekRangeLabel } from "./format";
-import type { AbsenceCategory, ExpenseCategory, ExpenseEntry, FlexAdjustment } from "./types";
+import { travelDurationMin } from "./travel";
+import type {
+  AbsenceCategory,
+  ExpenseCategory,
+  ExpenseEntry,
+  FlexAdjustment,
+  TravelEntry,
+} from "./types";
 
 // Same labels as EXPENSE_META in ExpenseModal.tsx (a test keeps them in step).
 export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
@@ -319,6 +326,8 @@ export function buildShareText(
     name: string;
     periodLabel: string;
     expenses: ExpenseEntry[];
+    /** The trips (Restid) of the period are listed under their own heading. */
+    travel?: TravelEntry[];
     mode: "schedule" | "punch";
     generatedAt?: Date;
   },
@@ -394,8 +403,22 @@ export function buildShareText(
     );
   }
 
-  if (totals.travel.totalMin > 0) {
-    lines.push(travelSummaryLine(totals.travel));
+  // Resor and Utlägg each get their own heading, so the text can be used as the basis
+  // for a travel expense claim.
+  const periodTravel = (opts.travel ?? [])
+    .filter((t) => t.date >= report.start && t.date <= report.end)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.from ?? "").localeCompare(b.from ?? ""));
+  if (periodTravel.length > 0 || totals.travel.totalMin > 0) {
+    lines.push(`\n── Resor ──`);
+    for (const t of periodTravel) {
+      const span = t.from && t.to ? ` ${t.from}–${t.to}` : "";
+      const dest = t.destination ? ` · ${t.destination}` : "";
+      const dur = travelDurationMin(t);
+      lines.push(
+        `  ${t.date}:${span}${dest}${dur > 0 ? ` (${fmtDuration(dur)})` : ""}${t.note ? ` (${t.note})` : ""}`,
+      );
+    }
+    if (totals.travel.totalMin > 0) lines.push(travelSummaryLine(totals.travel));
   }
 
   const periodExpenses = opts.expenses

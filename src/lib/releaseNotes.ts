@@ -13,6 +13,13 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.10.2",
+    date: "2026-12-08",
+    notes: [
+      "Rapportens text har nu Resor och Utlägg under egna rubriker, bra som underlag för reseräkning.",
+    ],
+  },
+  {
     version: "1.10.1",
     date: "2026-12-08",
     notes: [

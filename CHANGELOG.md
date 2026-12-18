@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.10.2] — 2026-12-08
+
+### Changed
+
+- The text export (Rapport → Dela / Kopiera text) lists trips under their own heading **Resor** (date, times, destination, duration, then the travel-time summary), separate from **Utlägg**, so each can be used on its own as the basis for a travel expense claim.
+
 ## [1.10.1] — 2026-12-08
 
 ### Changed
@@ -488,7 +494,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.10.2...HEAD
+[1.10.2]: https://github.com/jensenjr/min-tid/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/jensenjr/min-tid/compare/v1.10.0...v1.10.1
 [1.9.1]: https://github.com/jensenjr/min-tid/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/jensenjr/min-tid/compare/v1.8.0...v1.9.0
