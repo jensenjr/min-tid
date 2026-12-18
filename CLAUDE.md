@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Current version: 1.2.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
+> **Current version: 1.3.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
 
 ## Commands
 
@@ -250,6 +250,13 @@ Pure rules in `src/lib/travel.ts`; UI in `TravelTimeEditor.tsx` (a day's trips) 
 - `makeTravelFor(travel, rules)` builds evaluateDay's `ctx.travelFor` hook (PunchClock's `flexCtx`). **Flex rule (days.ts):** `flexDelta += travel.flexMin` on every day that counts: not future days, not before `trackingStartDate`, not while status is `ongoing`; `missing` and `unconfirmed` days included. `inScheduleMin` is never added to workedMin (the schedule or the punch already covers it); `payrollMin` never touches flex. The explanation says "Restid inom schemat … – ingår i arbetstiden" and "Restid utanför schemat … → lön / flex +… / räknas inte". `liveDayDelta` adds the flex for a `missing` day only. `buildReport` rows/totals carry `travel`; a day off with travel is listed so report total == flex card; CSV has "Restid (min)" and "Restid till lön (min)".
 - Excel export: `src/lib/excel/travelExport.ts` `buildTravelExport(travel, rules, cfgFor, start, end)` → `{ extraSheets, extraSummary, travelFor }` passed to `buildReportWorkbook` (sheet "Restid": Datum, Från, Till, Resmål, Inom schema, Utanför schema, Till lön, Till flex, Kommentar; summary gets Restid totals incl. payroll hours). Datum/Från/Till/Resmål/Kommentar are read back by the importer; midnight-crossing and duration-only trips are exported but not re-importable.
 - Migration (`migrateTravelState`, in `load()` and `applyRemoteState`): `resetimmar` expenses (the old form only had a kr "Belopp" field, so the amount is read as hours, 0 < h ≤ 24) become `imp-<expenseId>` entries with `durationMin`, `imported: true` and the original amount in the note; anything else stays an expense. Idempotent. `ExpenseModal` no longer offers the category but the type and `EXPENSE_META` keep it so unmigrated legacy rows still render.
+
+### Resmål och återkommande utgifter (`src/lib/presets.ts`, `PresetsUi.tsx`)
+
+Genvägar, inte scheman: en mall används alltid på ett datum som användaren väljer. `AppState.tripPresets?: TripPreset[]` (`{ id, name, from, to, km?, note? }`, from/to krävs) och `expensePresets?: ExpensePreset[]` (`{ id, name, category, amount?, km?, hasReceipt, note? }`; milersättning kräver km, övriga belopp). `parseTripPresets` / `parseExpensePresets` sanerar i `load()`, `applyRemoteState` och sync; dirty-merge = union by id, local wins (`mergePresets`); båda följer `SyncState` (`tripPresets`, `expensePresets`).
+
+- `applyTripPreset(preset, date)` → `{ travel, expense? }`: restiden (destination = namnet) och, om resmålet har km, en milersättning som restiden pekar på via `linkedExpenseId`. `TravelTimeEditor` tar bort den länkade utgiften när resan tas bort (`onRemoveExpense`). `applyExpensePreset(preset, date)` → `ExpenseEntry`.
+- UI: Restid (Justera dag) visar resmålen som knappar och har fälten Km + "Spara som resmål" för nya resor; `ExpenseModal` visar "Återkommande" som knappar som fyller i formuläret (datum väljs fritt) och har "Spara som återkommande utgift"; Mer → "Resmål och återkommande utgifter" (`PresetsRow`, slot `moreSlots.presets`) skapar och tar bort mallar.
 
 ### Demo mode (`?demo=1`, `src/lib/demo.ts`)
 

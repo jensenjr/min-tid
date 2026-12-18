@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { todayLocal } from "../lib/dates";
+import { expensePresetLine, type ExpensePreset } from "../lib/presets";
 
 export type ExpenseCategory =
   | "milersattning"
@@ -46,10 +47,14 @@ export default function ExpenseModal({
   open,
   onClose,
   onSave,
+  presets = [],
 }: {
   open: boolean;
   onClose: () => void;
-  onSave: (entry: ExpenseEntry) => void;
+  /** `preset` is set when "Spara som återkommande utgift" was ticked. */
+  onSave: (entry: ExpenseEntry, preset?: ExpensePreset) => void;
+  /** Sparade återkommande utgifter: ett tryck fyller i formuläret, datumet väljer man själv. */
+  presets?: ExpensePreset[];
 }) {
   const [category, setCategory] = useState<ExpenseCategory>("milersattning");
   const [date, setDate] = useState(todayStr());
@@ -57,6 +62,8 @@ export default function ExpenseModal({
   const [km, setKm] = useState("");
   const [hasReceipt, setHasReceipt] = useState(false);
   const [note, setNote] = useState("");
+  const [saveAsPreset, setSaveAsPreset] = useState(false);
+  const [presetName, setPresetName] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
@@ -67,6 +74,8 @@ export default function ExpenseModal({
       setKm("");
       setHasReceipt(false);
       setNote("");
+      setSaveAsPreset(false);
+      setPresetName("");
       setErr("");
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,16 +109,50 @@ export default function ExpenseModal({
         return;
       }
     }
-    onSave({
-      id: crypto.randomUUID(),
-      category,
-      date,
-      amount: parsedAmount,
-      km: parsedKm,
-      hasReceipt,
-      note: note.trim() || undefined,
-      manual: true,
-    });
+    let preset: ExpensePreset | undefined;
+    if (saveAsPreset) {
+      const name = presetName.trim();
+      if (!name) {
+        setErr("Ge den återkommande utgiften ett namn.");
+        return;
+      }
+      if (isMileage ? parsedKm === undefined : parsedAmount === undefined) {
+        setErr("Fyll i belopp eller km för att kunna spara den som återkommande.");
+        return;
+      }
+      preset = {
+        id: crypto.randomUUID(),
+        name,
+        category,
+        amount: parsedAmount,
+        km: parsedKm,
+        hasReceipt,
+        note: note.trim() || undefined,
+      };
+    }
+    onSave(
+      {
+        id: crypto.randomUUID(),
+        category,
+        date,
+        amount: parsedAmount,
+        km: parsedKm,
+        hasReceipt,
+        note: note.trim() || undefined,
+        manual: true,
+      },
+      preset,
+    );
+  }
+
+  function applyPreset(p: ExpensePreset) {
+    setCategory(p.category);
+    setAmount(p.amount !== undefined ? String(p.amount) : "");
+    setKm(p.km !== undefined ? String(p.km) : "");
+    setHasReceipt(p.hasReceipt);
+    setNote(p.note ?? "");
+    setSaveAsPreset(false);
+    setErr("");
   }
 
   return (
@@ -131,6 +174,34 @@ export default function ExpenseModal({
 
         <div className="font-extrabold text-[22px] tracking-tight mb-1">Lägg till utlägg</div>
         <div className="text-[13px] text-(--pc-taupe) mb-6">Välj typ, datum och belopp.</div>
+
+        {presets.length > 0 && (
+          <div className="mb-5" data-testid="expense-presets">
+            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+              Återkommande
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {presets.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => applyPreset(p)}
+                  className="rounded-full border border-(--pc-line) bg-(--pc-apricot) px-3 py-2 text-left text-[13px] font-bold text-(--pc-ink)"
+                >
+                  {EXPENSE_META[p.category].emoji} {p.name}
+                  {expensePresetLine(p) && (
+                    <span className="ml-1 font-medium text-(--pc-taupe)">
+                      {expensePresetLine(p)}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <div className="mt-1.5 text-[11px] text-(--pc-taupe)">
+              Tryck för att fylla i, välj sedan datum.
+            </div>
+          </div>
+        )}
 
         {/* Category grid */}
         <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-3">
@@ -336,6 +407,24 @@ export default function ExpenseModal({
             e.currentTarget.style.background = "var(--pc-apricot)";
           }}
         />
+
+        <label className="flex items-center gap-2 mb-3 text-[14px] font-semibold text-(--pc-ink)">
+          <input
+            type="checkbox"
+            checked={saveAsPreset}
+            onChange={(e) => setSaveAsPreset(e.target.checked)}
+          />
+          Spara som återkommande utgift
+        </label>
+        {saveAsPreset && (
+          <input
+            type="text"
+            className="pc-input mb-4"
+            placeholder="Namn, t.ex. Parkering på kontoret"
+            value={presetName}
+            onChange={(e) => setPresetName(e.target.value)}
+          />
+        )}
 
         {err && <div className="text-red-600 text-[13px] mb-3 font-semibold">{err}</div>}
 

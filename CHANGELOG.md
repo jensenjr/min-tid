@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.3.0] — 2026-12-17
+
+- **Resmål.** Spara en resa du gör ofta (namn, från/till-tid, km och en anteckning, t.ex. bilen) och lägg till den på en dag med ett tryck i Restid ("Justera dag"). Har resmålet km läggs milersättningen till automatiskt, och tas bort om du tar bort resan. Spara direkt när du lägger in en resa med **Spara som resmål**, eller skapa ett under Mer → **Resmål och återkommande utgifter**.
+- **Återkommande utgifter.** Spara ett utlägg (typ, belopp eller km, kvitto, anteckning). I **Lägg till utlägg** fyller ett tryck i allt, och du väljer bara datum. Bockas **Spara som återkommande utgift** när du lägger in ett utlägg skapas genvägen samtidigt.
+- Det är genvägar, inte scheman: inget läggs in av sig självt. Genvägarna synkas krypterat mellan enheterna.
+
 ## [1.2.0] — 2026-11-02
 
 - **Välj flera dagar i kalendern.** Tryck på **Välj** i Kalender (månad eller lista), markera dagarna och sätt status på alla på en gång: OK (enligt schema), Sjuk, VAB, Semester, Flex eller någon annan frånvarotyp under Mer, eller ta bort statusen. Välj första och sista dagen och tryck **Fyll period** för en längre frånvaro; lediga dagar mellan valda dagar blir en sammanhängande period, och semester kan planeras framåt i tiden.
@@ -400,7 +406,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.3.0
 [1.2.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.2.0
 [1.1.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.1.0
 [1.0.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.0.0

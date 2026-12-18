@@ -5,6 +5,8 @@ import { useState } from "react";
 import type { DayConfig } from "../lib/schedule";
 import { fmtDuration } from "../lib/days";
 import TimeField from "./TimeField";
+import type { ExpenseEntry } from "./ExpenseModal";
+import { applyTripPreset, tripPresetLine, type TripPreset } from "../lib/presets";
 import {
   isDurationOnly,
   isTravelTime,
@@ -23,6 +25,8 @@ type Draft = {
   destination: string;
   note: string;
   imported: boolean;
+  km: string; // valfri körsträcka: ger en milersättning (bara för nya resor)
+  saveAsPreset: boolean; // "Spara som resmål" (kräver destination som namn)
 };
 
 const EMPTY: Draft = {
@@ -34,6 +38,8 @@ const EMPTY: Draft = {
   destination: "",
   note: "",
   imported: false,
+  km: "",
+  saveAsPreset: false,
 };
 
 const LABEL = "text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2";
@@ -49,6 +55,8 @@ function draftOf(e: TravelEntry): Draft {
     destination: e.destination ?? "",
     note: e.note ?? "",
     imported: isDurationOnly(e),
+    km: "",
+    saveAsPreset: false,
   };
 }
 
@@ -79,6 +87,10 @@ export default function TravelTimeEditor({
   dayConfig,
   rules,
   onChange,
+  presets = [],
+  onSavePreset,
+  onAddExpense,
+  onRemoveExpense,
 }: {
   date: string;
   travel: TravelEntry[];
@@ -86,6 +98,13 @@ export default function TravelTimeEditor({
   dayConfig: DayConfig;
   rules: TravelRules;
   onChange: (next: TravelEntry[]) => void;
+  /** Sparade resmål: ett tryck lägger till resan på dagen (och milersättningen om resmålet har km). */
+  presets?: TripPreset[];
+  onSavePreset?: (preset: TripPreset) => void;
+  /** Needed for km: the mileage expense that a trip with km creates. */
+  onAddExpense?: (expense: ExpenseEntry) => void;
+  /** Removes the mileage expense that a deleted trip created (linkedExpenseId). */
+  onRemoveExpense?: (id: string) => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [err, setErr] = useState("");
@@ -108,6 +127,35 @@ export default function TravelTimeEditor({
       times = { from: draft.from, to: draft.to };
     }
     const prev = draft.id ? travel.find((t) => t.id === draft.id) : undefined;
+    const km = parseFloat(draft.km.replace(",", "."));
+    const withKm = !prev && !draft.imported && Number.isFinite(km) && km > 0 && !!onAddExpense;
+    if (draft.saveAsPreset && !draft.destination.trim()) {
+      return setErr("Skriv en destination, den blir resmålets namn.");
+    }
+    let linkedExpenseId: string | undefined = prev?.linkedExpenseId;
+    if (withKm) {
+      linkedExpenseId = crypto.randomUUID();
+      onAddExpense?.({
+        id: linkedExpenseId,
+        category: "milersattning",
+        date,
+        km,
+        hasReceipt: false,
+        note:
+          [draft.destination.trim(), draft.note.trim()].filter(Boolean).join(" · ") || undefined,
+        manual: true,
+      });
+    }
+    if (draft.saveAsPreset && !draft.imported && onSavePreset) {
+      onSavePreset({
+        id: crypto.randomUUID(),
+        name: draft.destination.trim(),
+        from: draft.from,
+        to: draft.to,
+        km: withKm ? km : undefined,
+        note: draft.note.trim() || undefined,
+      });
+    }
     const entry: TravelEntry = {
       ...(prev ?? {}),
       id: prev?.id ?? crypto.randomUUID(),
@@ -119,13 +167,23 @@ export default function TravelTimeEditor({
       destination: draft.destination.trim() || undefined,
       note: draft.note.trim() || undefined,
       imported: draft.imported ? true : undefined,
+      linkedExpenseId,
     };
     onChange(prev ? travel.map((t) => (t.id === prev.id ? entry : t)) : [...travel, entry]);
     setDraft(null);
     setErr("");
   }
 
+  function applyPreset(p: TripPreset) {
+    const { travel: entry, expense } = applyTripPreset(p, date);
+    if (expense && onAddExpense) onAddExpense(expense);
+    else delete entry.linkedExpenseId;
+    onChange([...travel, entry]);
+  }
+
   function remove(id: string) {
+    const gone = travel.find((t) => t.id === id);
+    if (gone?.linkedExpenseId) onRemoveExpense?.(gone.linkedExpenseId);
     onChange(travel.filter((t) => t.id !== id));
     if (draft?.id === id) setDraft(null);
   }
@@ -133,6 +191,27 @@ export default function TravelTimeEditor({
   return (
     <div data-testid="travel-time-editor">
       <div className={LABEL}>Restid</div>
+
+      {presets.length > 0 && !draft && (
+        <div className="mb-3" data-testid="trip-presets">
+          <div className="text-[12px] text-pc-muted mb-1.5">
+            Mina resmål, tryck för att lägga till:
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {presets.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p)}
+                className="rounded-full border border-pc-line bg-pc-bg px-3 py-2 text-left text-[13px] font-bold text-pc-ink"
+              >
+                {p.name}
+                <span className="ml-1 font-medium text-pc-muted">{tripPresetLine(p)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {todays.length === 0 && !draft && (
         <div className="text-[13px] text-pc-muted mb-3">Ingen restid registrerad.</div>
@@ -258,6 +337,39 @@ export default function TravelTimeEditor({
             onChange={(e) => setDraft({ ...draft, note: e.target.value })}
             className="pc-input"
           />
+          {!draft.id && !draft.imported && (
+            <>
+              {onAddExpense && (
+                <>
+                  <div className={LABEL}>
+                    Km{" "}
+                    <span className="normal-case font-medium tracking-normal">
+                      (valfri, ger milersättning)
+                    </span>
+                  </div>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    value={draft.km}
+                    onChange={(e) => setDraft({ ...draft, km: e.target.value })}
+                    className="pc-input"
+                    aria-label="Km"
+                  />
+                </>
+              )}
+              {onSavePreset && (
+                <label className="flex items-center gap-2 mb-3 text-[14px] font-semibold text-pc-ink">
+                  <input
+                    type="checkbox"
+                    checked={draft.saveAsPreset}
+                    onChange={(e) => setDraft({ ...draft, saveAsPreset: e.target.checked })}
+                  />
+                  Spara som resmål
+                </label>
+              )}
+            </>
+          )}
           {err && <div className="text-red-600 text-[13px] mb-2 font-semibold">{err}</div>}
           <div className="grid grid-cols-2 gap-2">
             <button

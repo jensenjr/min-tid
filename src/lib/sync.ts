@@ -57,6 +57,8 @@ export interface SyncState {
   auditLog?: unknown; // { at, action, month }[]
   travel?: unknown; // TravelEntry[] (restid)
   travelRules?: unknown; // TravelRules
+  tripPresets?: unknown; // TripPreset[] (sparade resmål)
+  expensePresets?: unknown; // ExpensePreset[] (sparade återkommande utgifter)
 }
 
 // Base URL — empty string in dev (Vite proxies /api → localhost:3001)

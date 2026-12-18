@@ -3,6 +3,7 @@ import type { WeekSchedule, SchedulePeriod } from "./schedule";
 import type { ActionSource } from "./actions";
 import type { AbsenceEntry } from "../components/AbsenceModal";
 import type { ExpenseEntry } from "../components/ExpenseModal";
+import type { ExpensePreset, TripPreset } from "./presets";
 
 // Absence/expense types are still declared next to their modals; re-exported here so
 // the pure lib modules import everything from one place (type-only, erased at build).
@@ -113,4 +114,6 @@ export type AppState = {
   vacation?: VacationSettings;
   flexBaseDate?: string;
   flexAdjustments?: FlexAdjustment[]; // manual ± changes of the balance, oldest first
+  tripPresets?: TripPreset[]; // sparade resmål (genvägar, lib/presets.ts)
+  expensePresets?: ExpensePreset[]; // sparade återkommande utgifter
 };

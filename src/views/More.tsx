@@ -224,6 +224,7 @@ export default function More(p: MoreProps) {
               subtitle="Så räknas frånvaro, flex och lunch"
               onClick={() => setRules(true)}
             />
+            {p.slots?.presets}
             {p.slots?.travelRules}
             {p.slots?.vacation}
           </Group>

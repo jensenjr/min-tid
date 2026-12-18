@@ -67,6 +67,8 @@ export type MoreSlots = {
   vacation?: ReactNode;
   /** PR 6: "Importera från Excel". */
   excelImport?: ReactNode;
+  /** "Resmål och återkommande utgifter" (sparade genvägar). */
+  presets?: ReactNode;
 };
 
 export function renderSlot<T>(slot: Slot<T> | undefined, arg: T): ReactNode {
