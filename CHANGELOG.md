@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.4.0] — 2026-12-22
+
+- **Synken skriver inte längre över nyare tider.** Att bara öppna appen räknades som en ändring, så en enhet med gammal data kunde återöppna pass som stämplats ut på en annan enhet. Nu vinner den sida som faktiskt ändrat något, och servern nekar en uppladdning som bygger på en gammal version.
+- **Överlappande tid.** Samma tid räknas bara en gång i flexen. Det går inte att lägga till eller ändra ett pass så att det krockar, och dagar som redan krockar visas under **Att åtgärda**.
+- **Friskvård per vecka.** Ställ in tiden under Mer → **Friskvård**. Den täcker tid som saknas mot schemat på dagar du jobbat, och ger aldrig plusflex. Friskvård som lagts in som frånvaro kan inte heller ge plusflex längre.
+
 ## [1.3.0] — 2026-12-17
 
 - **Resmål.** Spara en resa du gör ofta (namn, från/till-tid, km och en anteckning, t.ex. bilen) och lägg till den på en dag med ett tryck i Restid ("Justera dag"). Har resmålet km läggs milersättningen till automatiskt, och tas bort om du tar bort resan. Spara direkt när du lägger in en resa med **Spara som resmål**, eller skapa ett under Mer → **Resmål och återkommande utgifter**.
@@ -407,6 +413,7 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
 [Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.3.0...HEAD
+[1.4.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.4.0
 [1.3.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.3.0
 [1.2.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.2.0
 [1.1.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.1.0

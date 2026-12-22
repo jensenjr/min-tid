@@ -65,6 +65,7 @@ export type MoreSlots = {
   travelRules?: ReactNode;
   /** PR 7: "Semester". */
   vacation?: ReactNode;
+  friskvard?: ReactNode;
   /** PR 6: "Importera från Excel". */
   excelImport?: ReactNode;
   /** "Resmål och återkommande utgifter" (sparade genvägar). */
