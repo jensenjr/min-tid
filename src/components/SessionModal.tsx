@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { overlapping } from "../lib/overlap";
 import { type ScheduleSource, fmtMin, getEffectiveDayConfig, netDayMin } from "../lib/schedule";
-import { todayLocal as todayStr, ymdLocal } from "../lib/dates";
+import { hmLocal, todayLocal as todayStr, ymdLocal } from "../lib/dates";
 import { fmtDur } from "../lib/format";
 import type { Session } from "../lib/types";
 import { type DayBlock, fillSessions, planFill } from "../lib/fill";
@@ -91,6 +92,16 @@ export default function SessionModal({
     const checkOut = endTime ? new Date(`${date}T${endTime}`).getTime() : null;
     if (checkOut && checkOut <= checkIn) {
       setErr("Sluttid måste vara efter starttid.");
+      return;
+    }
+    const now = Date.now();
+    const draft = { id: session?.id ?? "", checkIn, checkOut, manual: true };
+    const clash = overlapping(draft, existingSessions ?? [], now)[0];
+    if (clash) {
+      const end = clash.checkOut ? hmLocal(clash.checkOut) : "pågående";
+      setErr(
+        `Tiden överlappar passet ${ymdLocal(new Date(clash.checkIn))} ${hmLocal(clash.checkIn)}–${end}. Ändra eller ta bort det först.`,
+      );
       return;
     }
     onSave({

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { hmLocal } from "../lib/dates";
 import type { AttendSummary } from "../lib/attend";
 import { fmtDateShort, fmtDur, monthName, weekLabel } from "../lib/format";
 import type { DayActions } from "../views/types";
@@ -30,7 +31,7 @@ export default function AttendCard({
   onShowReceipts: () => void;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const { days, receipts, longSessions, monthPrompt } = summary;
+  const { days, receipts, longSessions, overlaps, monthPrompt } = summary;
 
   if (summary.total === 0) {
     return (
@@ -113,6 +114,28 @@ export default function AttendCard({
             >
               Välj sluttid
             </button>
+          </div>
+        ))}
+
+        {overlaps.map(({ date, sessions }) => (
+          <div key={date} className="rounded-[18px] bg-amber-50 border border-amber-200 p-4">
+            <div className="text-[13px] font-bold text-amber-800 leading-snug">
+              <Ico name="alert" /> Överlappande tid {fmtDateShort(date)}
+            </div>
+            <div className="text-[12px] text-amber-700 font-medium mt-0.5">
+              Tiden räknas bara en gång. Ändra eller ta bort det pass som är fel.
+            </div>
+            <div className="flex flex-col gap-1.5 mt-3">
+              {sessions.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => actions.editSession(s)}
+                  className="pc-press w-full py-2.5 rounded-[14px] bg-pc-surface border border-amber-200 text-amber-800 font-bold text-[13px]"
+                >
+                  Ändra {hmLocal(s.checkIn)}–{s.checkOut ? hmLocal(s.checkOut) : "pågående"}
+                </button>
+              ))}
+            </div>
           </div>
         ))}
 

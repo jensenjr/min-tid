@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- guide-reviewed: the app version this guide was last checked against. guide.test.ts fails
          when it differs from package.json, so a version bump forces a look at this page. -->
-    <meta name="guide-reviewed" content="1.10.2" />
+    <meta name="guide-reviewed" content="1.11.0" />
     <title>Användarmanual – __APP_NAME__</title>
     <style>
       :root {
@@ -310,6 +310,8 @@
             <tr><td>Rast satt på passet</td><td>Den rasten används i stället för schemats lunch.</td></tr>
             <tr><td>Rastregel (valfri)</td><td>Du kan slå på en regel som kräver paus efter en viss tid i sträck (förslag: 30 min per 5 timmar). Saknas rasten dras den.</td></tr>
             <tr><td>Frånvaro som sjuk/VAB</td><td>Sänker normen den dagen, ingen flexminus.</td></tr>
+            <tr><td>Friskvård per vecka</td><td>Täcker tid som saknas mot schemat på dagar du stämplat eller justerat, men ger aldrig plusflex.</td></tr>
+            <tr><td>Överlappande pass</td><td>Samma tid räknas bara en gång. Dagen visas under <i>Att åtgärda</i> så att du kan rätta den.</td></tr>
             <tr><td>Flexuttag</td><td>Betalas av flexsaldot.</td></tr>
             <tr><td>Ej bekräftad dag</td><td>Räknas som arbetad enligt schema tills du bekräftar eller justerar.</td></tr>
             
@@ -334,6 +336,7 @@
             <li><b>Restid</b> (kryssruta, se ovan) och <b>Semester</b> (dagar per år, år som börjar 1 april, halva dagar).</li>
             <li><b>Importera från Excel</b>: hämta mallen, fyll i historik, förhandsgranska och importera. En
               <b>Ångra senaste import</b> finns.</li>
+            <li><b>Friskvård</b>: hur mycket friskvård du har per vecka (se Så räknas flexen).</li>
             <li><b>Utseende</b>: ljust, mörkt eller följ enheten, samt färgtema.</li>
             <li><b>Automatisering</b>: QR-koder, NFC-taggar och genvägar som checkar in/ut när du
               öppnar en länk. Se även <i>docs/ios-automation.md</i> i projektet.</li>
@@ -353,7 +356,8 @@
             <li>Spara <b>återställningsnyckeln</b> du får när du skapar kontot. Utan den och utan
               synk-koden går datat inte att läsa.</li>
             <li>Synk fungerar åt båda håll: appen hämtar vid öppning och skickar när du ändrar.
-              Ändrar du offline skickas det när du är online igen.</li>
+              Ändrar du offline skickas det när du är online igen. Har två enheter ändrats slås ändringarna
+              ihop, och att bara öppna appen skriver inte över något.</li>
             <li>Vill du synka direkt, till exempel i appen på hemskärmen där du inte kan dra ned
               för att uppdatera: tryck på knappen <b>SYNKA</b> (<b>LIVE</b> när du är incheckad)
               uppe till höger. Den gör samma sak som <i>Hämta nu</i> i inställningarna.</li>

@@ -308,6 +308,7 @@ export default function More(p: MoreProps) {
             />
             {p.slots?.travelRules}
             {p.slots?.vacation}
+            {p.slots?.friskvard}
           </Group>
 
           <Group title="Data">
