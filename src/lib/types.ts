@@ -105,6 +105,7 @@ export type AppState = {
   scheduleExceptions: Record<string, ScheduleException>; // YYYY-MM-DD → override
   // Day status (PR 3). All optional so old data loads; load() fills the defaults.
   autoLunchThresholdMin?: number; // default 300: one session longer than this gets the schedule lunch
+  friskvardMinPerWeek?: number; // weekly friskvård that covers missing time; 0/undefined = off
   confirmedDays?: Record<string, true>; // YYYY-MM-DD → "Enligt schema" confirmed
   lockedMonths?: Record<string, LockedMonth>; // YYYY-MM → lock
   dayAdjustments?: Record<string, DayAdjustment>; // YYYY-MM-DD → adjustment

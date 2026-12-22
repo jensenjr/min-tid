@@ -1,4 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from "react";
+import { fmtDuration } from "../lib/days";
+import { overlapping } from "../lib/overlap";
 import Onboarding, { type OnboardingResult } from "./Onboarding";
 import ScheduleEditorModal from "./schedule/ScheduleEditorModal";
 import AbsenceModal, { ABSENCE_META, type AbsenceEntry } from "./AbsenceModal";
@@ -45,6 +47,7 @@ import {
   SYNC_PHONE_KEY,
   type SyncState,
 } from "../lib/sync";
+import { loadSyncBase, mergeThreeWay, sameValue, saveSyncBase } from "../lib/merge";
 import {
   logSyncFailure,
   readSyncErrorLog,
@@ -179,6 +182,8 @@ function load(demo: boolean): StorageShape {
       vacation: parseVacation(p.vacation),
       tripPresets: parseTripPresets(p.tripPresets),
       expensePresets: parseExpensePresets(p.expensePresets),
+      friskvardMinPerWeek:
+        typeof p.friskvardMinPerWeek === "number" ? p.friskvardMinPerWeek : undefined,
       trackingStartDate,
       scheduleExceptions:
         p.scheduleExceptions &&
@@ -246,12 +251,18 @@ function mergeSyncState(server: SyncState, local: SyncState): SyncState {
     reportingMode: local.reportingMode ?? server.reportingMode,
     flexBaseMinutes: local.flexBaseMinutes,
     flexBaseDate: local.flexBaseDate,
+    friskvardMinPerWeek: local.friskvardMinPerWeek ?? server.friskvardMinPerWeek,
     flexAdjustments: mergeFlexAdjustments(server.flexAdjustments, local.flexAdjustments),
     vacation: parseVacation(local.vacation) ?? parseVacation(server.vacation),
     trackingStartDate,
+    // A session checked out in the cloud is never re-opened by a stale open copy here.
     sessions: mergeById(
       (server.sessions ?? []) as Session[],
-      (local.sessions ?? []) as Session[],
+      ((local.sessions ?? []) as Session[]).filter(
+        (l) =>
+          l.checkOut !== undefined ||
+          !((server.sessions ?? []) as Session[]).some((s) => s.id === l.id && s.checkOut),
+      ),
     ).sort((a, b) => a.checkIn - b.checkIn),
     absences: mergeById(
       (server.absences ?? []) as AbsenceEntry[],
@@ -301,6 +312,8 @@ export default function PunchClock() {
   const [schedules, setSchedules] = useState<SchedulePeriod[]>(boot.schedules);
   const [reportingMode, setReportingMode] = useState<ReportingMode | undefined>(boot.reportingMode);
   const [autoLunchThresholdMin, setAutoLunchThresholdMin] = useState(boot.autoLunchThresholdMin);
+  const [friskvardMinPerWeek, setFriskvardMinPerWeek] = useState(boot.friskvardMinPerWeek);
+  const [friskvardSheet, setFriskvardSheet] = useState(false);
   const [confirmedDays, setConfirmedDays] = useState<Record<string, true>>(
     boot.confirmedDays ?? {},
   );
@@ -518,6 +531,7 @@ export default function PunchClock() {
     const ds = migrateDayStatusState(s);
     setReportingMode(ds.reportingMode);
     setAutoLunchThresholdMin(ds.autoLunchThresholdMin);
+    setFriskvardMinPerWeek(s.friskvardMinPerWeek);
     setConfirmedDays(ds.confirmedDays);
     setLockedMonths(ds.lockedMonths);
     setDayAdjustments(ds.dayAdjustments);
@@ -551,14 +565,18 @@ export default function PunchClock() {
     if (!token || !payload || !hydratedRef.current) return;
     setSyncStatus("syncing");
     try {
-      const rev = await syncPush(token, payload);
+      const rev = await syncPush(token, payload, syncRevRef.current);
       rememberRev(rev);
-      markDirty(false);
+      saveSyncBase(payload);
+      // An edit made while the request was in flight is still unsent.
+      if (stateRef.current === payload) markDirty(false);
       setSyncedAt(Date.now());
       clearSyncFailure();
       setSyncStatus("ok");
     } catch (e) {
-      noteSyncFailure(e);
+      // Another device wrote first: fetch, merge and let the merged state go up instead.
+      if (e instanceof SyncApiError && e.code === "CONFLICT") void pullNow();
+      else noteSyncFailure(e);
     }
   }
 
@@ -602,9 +620,13 @@ export default function PunchClock() {
           // Both sides moved: keep everything. The save effect pushes the union back
           // once React has committed it — pushing here would send the pre-merge state.
           merged = true;
-          applyRemoteState(mergeSyncState(state, local), { push: true });
+          const base = loadSyncBase();
+          const next = base ? mergeThreeWay(base, state, local) : mergeSyncState(state, local);
+          saveSyncBase(state);
+          applyRemoteState(next, { push: true });
           if (opts.manual) showToast("Data hämtad och sammanslagen med dina lokala ändringar.");
         } else {
+          saveSyncBase(state);
           applyRemoteState(state);
           markDirty(false);
           if (opts.manual) showToast(changed ? "Data hämtad från molnet." : "Redan uppdaterad.");
@@ -659,6 +681,7 @@ export default function PunchClock() {
         trackingStartDate,
         scheduleExceptions,
         autoLunchThresholdMin,
+        friskvardMinPerWeek,
         confirmedDays,
         lockedMonths,
         dayAdjustments,
@@ -666,6 +689,7 @@ export default function PunchClock() {
       },
       demo,
     );
+    const previous = stateRef.current;
     stateRef.current = {
       name,
       schedule: legacySchedule,
@@ -686,6 +710,7 @@ export default function PunchClock() {
       trackingStartDate,
       scheduleExceptions,
       autoLunchThresholdMin,
+      friskvardMinPerWeek,
       confirmedDays,
       lockedMonths,
       dayAdjustments,
@@ -696,6 +721,8 @@ export default function PunchClock() {
       suppressPushRef.current = false;
       return;
     }
+    // Opening the app is not an edit. Marking it as one let a stale copy overwrite the cloud.
+    if (!previous || sameValue(previous, stateRef.current)) return;
     markDirty(true);
     pushSoon();
   }, [
@@ -718,6 +745,7 @@ export default function PunchClock() {
     trackingStartDate,
     scheduleExceptions,
     autoLunchThresholdMin,
+    friskvardMinPerWeek,
     confirmedDays,
     lockedMonths,
     dayAdjustments,
@@ -758,8 +786,15 @@ export default function PunchClock() {
       }
       if (dirtyRef.current) void pushNow();
     };
+    const onHidden = () => {
+      if (document.visibilityState === "hidden" && !demo && dirtyRef.current) void pushNow();
+    };
     window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const todayDate = todayStr();
@@ -859,14 +894,23 @@ export default function PunchClock() {
 
   function handleLatePunchoutSave(endTime: number) {
     if (!activeSession) return;
+    warnOverlap(activeSession, endTime);
     setSessions((prev) =>
       prev.map((s) => (s.id === activeSession.id ? { ...s, checkOut: endTime } : s)),
     );
     setLatePunchoutOpen(false);
   }
 
+  /** A punch is never refused, but say so when it lands on top of other time. */
+  function warnOverlap(session: Session, checkOut: number) {
+    if (overlapping({ ...session, checkOut }, sessions, checkOut).length > 0) {
+      showToast("Passet överlappar annan tid – kontrollera dagen under Att åtgärda.");
+    }
+  }
+
   function doCheckOut() {
     if (!activeSession) return;
+    warnOverlap(activeSession, now());
     setSessions((prev) =>
       prev.map((s) => (s.id === activeSession.id ? { ...s, checkOut: now() } : s)),
     );
@@ -1156,6 +1200,7 @@ export default function PunchClock() {
   ) {
     hydratedRef.current = true;
     rememberRev(rev);
+    saveSyncBase(s);
     markDirty(false);
     applyRemoteState({
       ...s,
@@ -1205,6 +1250,7 @@ export default function PunchClock() {
         reportingMode: resolvedMode,
         trackingStartDate,
         autoLunchThresholdMin,
+        friskvardMinPerWeek,
         confirmedDays,
         lockedMonths,
         dayAdjustments,
@@ -1225,6 +1271,8 @@ export default function PunchClock() {
   }
 
   function handleSyncToken(token: string, username: string) {
+    // Logging in again to the same account keeps the merge base; another account must not.
+    if (localStorage.getItem(SYNC_USERNAME_KEY) !== username) saveSyncBase(null);
     localStorage.setItem(SYNC_TOKEN_KEY, token);
     localStorage.setItem(SYNC_USERNAME_KEY, username);
     // Fresh account: this device's data is the seed, so it is by definition unpushed.
@@ -1256,6 +1304,7 @@ export default function PunchClock() {
     localStorage.removeItem(SYNC_PHONE_KEY);
     localStorage.removeItem(SYNC_REV_KEY);
     localStorage.removeItem(SYNC_DIRTY_KEY);
+    saveSyncBase(null);
     // The device key goes with the token: "Koppla från här" must not leave a usable key behind.
     void syncForgetDeviceKey();
     hydratedRef.current = false;
@@ -1295,6 +1344,7 @@ export default function PunchClock() {
     today: todayDate,
     now: now(),
     autoLunchThresholdMin,
+    friskvardMinPerWeek,
     confirmedDays,
     lockedMonths,
     dayAdjustments,
@@ -1403,6 +1453,16 @@ export default function PunchClock() {
   //   adjustTravelSlot        = <TravelTimeEditor date={adjustDate} />  (PR 8, in "Justera dag")
   const vacationState = { absences, schedules, scheduleExceptions, vacation };
   const moreSlots: MoreSlots = {
+    friskvard: (
+      <MoreRow
+        icon="💪"
+        title="Friskvård"
+        subtitle={
+          friskvardMinPerWeek ? `${fmtDuration(friskvardMinPerWeek)} per vecka` : "Inte inställd"
+        }
+        onClick={() => setFriskvardSheet(true)}
+      />
+    ),
     excelImport: (
       <MoreRow
         icon="📥"
@@ -1798,11 +1858,36 @@ export default function PunchClock() {
         <SessionModal
           schedule={schedules}
           session={editSession}
+          existingSessions={sessions}
           dayBlock={dayBlock}
           onClose={() => setEditSession(null)}
           onSave={handleSaveEdit}
         />
       )}
+
+      <Sheet
+        open={friskvardSheet}
+        onClose={() => setFriskvardSheet(false)}
+        title="Friskvård"
+        subtitle="Täcker tid som saknas mot schemat. Ger aldrig plusflex."
+      >
+        <label className="block text-[13px] font-bold mb-2" htmlFor="friskvard">
+          Tid per vecka
+        </label>
+        <select
+          id="friskvard"
+          className="pc-input"
+          value={friskvardMinPerWeek ?? 0}
+          onChange={(e) => setFriskvardMinPerWeek(Number(e.target.value) || undefined)}
+        >
+          <option value={0}>Ingen</option>
+          {[30, 60, 90, 120, 180].map((m) => (
+            <option key={m} value={m}>
+              {fmtDuration(m)}
+            </option>
+          ))}
+        </select>
+      </Sheet>
 
       <Sheet open={vacationSheet} onClose={() => setVacationSheet(false)} title="Semester">
         <VacationCard bare state={vacationState} today={todayDate} onChange={setVacation} />

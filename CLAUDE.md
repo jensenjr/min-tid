@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Current version: 1.3.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
+> **Current version: 1.4.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
 
 ## Commands
 
@@ -486,6 +486,19 @@ State lives in refs so timers and event listeners never act on a stale closure:
 | `hydratedRef`     | We have read the server at least once this session                                                                             |
 | `suppressPushRef` | The next save-effect run comes from applying server data, not from the user                                                    |
 | `stateRef`        | Latest `SyncState` payload                                                                                                     |
+
+**Conflicts.** `PUT /api/sync` carries `baseRev`; a stale one gets **409 `CONFLICT`** and the client pulls,
+merges and pushes again (requests without `baseRev` are older builds and are let through). The merge is
+three-way (`src/lib/merge.ts`) against `localStorage["sync_base"]`, the last state both sides agreed on: the
+side that changed an entry wins, deletions included, and a checked-out session beats the same one still open.
+The union merge (`mergeSyncState`) is only the fallback when there is no base. Only a real edit marks the
+device dirty; the save run on app start does not.
+
+**Overlapping sessions** (`src/lib/overlap.ts`) are counted once, refused in `SessionModal`, warned about on
+check-out and listed under "Att åtgärda".
+
+**Friskvård** (`friskvardMinPerWeek`, Mer → Friskvård) fills time missing on days with sessions or an
+adjustment, earliest day of the week first. It never gives plus flex, also for a `friskard` absence entry.
 
 **Pull** (`pullNow`) runs on mount with a token, on `visibilitychange`/`focus`/`online`, and from
 the "Hämta nu" button in settings:
