@@ -52,6 +52,7 @@ export interface SyncState {
   scheduleExceptions?: unknown;
   autoLunchThresholdMin?: unknown; // minutes; one session longer than this gets the schedule lunch
   minBreak?: unknown; // break rule ({ afterMin, minMin, earliestMin? }) or null = off
+  friskvardMinPerWeek?: number; // weekly friskvård minutes
   confirmedDays?: unknown; // Record<YYYY-MM-DD, true>
   lockedMonths?: unknown; // Record<YYYY-MM, { at, by }>
   dayAdjustments?: unknown; // Record<YYYY-MM-DD, DayAdjustment>
@@ -518,13 +519,14 @@ async function loginFlow(
 
 // ─── state ────────────────────────────────────────────────────
 /** Push the full state blob, encrypted. Returns the server's new revision marker. */
-export function syncPush(token: string, state: SyncState): Promise<number> {
+export function syncPush(token: string, state: SyncState, baseRev?: number): Promise<number> {
   return serial(async () => {
     const key = await deviceKeyFor(token, "PUT");
     const envelope = await encryptState(state, key.encKey);
     const { updatedAt } = await call<{ ok: boolean; updatedAt: number }>("PUT", "/api/sync", {
       token,
-      body: { state: envelope, salt: key.salt },
+      // baseRev: the revision this state builds on; the server refuses a stale one.
+      body: { state: envelope, salt: key.salt, baseRev },
     });
     return updatedAt ?? 0;
   });

@@ -13,6 +13,15 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.11.0",
+    date: "2026-12-22",
+    notes: [
+      "Synken skriver inte längre över nyare tider från en annan enhet.",
+      "Överlappande pass räknas bara en gång, och du varnas så att du kan rätta dem.",
+      "Ställ in friskvård per vecka: den täcker tid som saknas men ger aldrig plusflex.",
+    ],
+  },
+  {
     version: "1.10.2",
     date: "2026-12-08",
     notes: [

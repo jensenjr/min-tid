@@ -66,6 +66,7 @@ export type ExportState = Pick<
       | "trackingStartDate"
       | "autoLunchThresholdMin"
       | "minBreak"
+      | "friskvardMinPerWeek"
       | "confirmedDays"
       | "lockedMonths"
       | "dayAdjustments"
@@ -136,6 +137,7 @@ export function buildReportSheets(
     now,
     autoLunchThresholdMin: state.autoLunchThresholdMin,
     minBreak: state.minBreak ?? undefined,
+    friskvardMinPerWeek: state.friskvardMinPerWeek,
     confirmedDays: state.confirmedDays,
     lockedMonths: state.lockedMonths,
     dayAdjustments: state.dayAdjustments,

@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.11.0] — 2026-12-22
+
+- **Synken skriver inte längre över nyare tider.** Att bara öppna appen räknades som en ändring, så en enhet med gammal data kunde återöppna pass som stämplats ut på en annan enhet. Nu vinner den sida som faktiskt ändrat något, och servern nekar en uppladdning som bygger på en gammal version.
+- **Överlappande tid.** Samma tid räknas bara en gång i flexen. Det går inte att lägga till eller ändra ett pass så att det krockar, och dagar som redan krockar visas under **Att åtgärda**.
+- **Friskvård per vecka.** Ställ in tiden under Mer → **Friskvård**. Den täcker tid som saknas mot schemat på dagar du jobbat, och ger aldrig plusflex. Friskvård som lagts in som frånvaro kan inte heller ge plusflex längre.
+
 ## [1.10.2] — 2026-12-08
 
 ### Changed
@@ -494,7 +500,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.10.2...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/jensenjr/min-tid/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/jensenjr/min-tid/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/jensenjr/min-tid/compare/v1.10.0...v1.10.1
 [1.9.1]: https://github.com/jensenjr/min-tid/compare/v1.9.0...v1.9.1

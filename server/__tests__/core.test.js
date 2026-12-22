@@ -295,6 +295,15 @@ describe("GET /api/sync", () => {
 });
 
 describe("PUT /api/sync", () => {
+  it("refuses a write built on an older revision", async () => {
+    const { userId } = await registered();
+    const put = (baseRev) =>
+      core.syncPut({ userId, e2e: true, body: { state: ENV, salt: SALT, baseRev } });
+    const first = core.syncPut({ userId, e2e: true, body: { state: ENV, salt: SALT } });
+    expect(put(first.body.updatedAt - 1).body.code).toBe("CONFLICT");
+    expect(put(first.body.updatedAt).status).toBe(200);
+  });
+
   it("stores an envelope with the current salt and bumps the revision", async () => {
     const { userId } = await registered();
     clock = 5_000;

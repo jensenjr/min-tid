@@ -108,6 +108,7 @@ export type AppState = {
   // Day status (PR 3). All optional so old data loads; load() fills the defaults.
   autoLunchThresholdMin?: number; // default 300: one session longer than this gets the schedule lunch
   minBreak?: MinBreakRule | null; // break rule, e.g. 30 min per 5 h in a row; null/absent = off
+  friskvardMinPerWeek?: number; // weekly friskvård that covers missing time; 0/undefined = off
   confirmedDays?: Record<string, true>; // YYYY-MM-DD → "Enligt schema" confirmed
   lockedMonths?: Record<string, LockedMonth>; // YYYY-MM → lock
   dayAdjustments?: Record<string, DayAdjustment>; // YYYY-MM-DD → adjustment

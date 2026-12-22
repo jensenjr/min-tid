@@ -20,8 +20,16 @@
 // - Nothing registered on a scheduled day: punch mode → "missing", schedule mode →
 //   "unconfirmed" (worked per schedule). Both leave flex untouched except for a flex
 //   absence on that day. Today stays "ongoing" until the scheduled end of the shift.
+// - Friskvård (weekly setting or an absence entry) only fills time missing from a worked day.
 // - Future days and days before trackingStartDate never change flex.
-import { type DayConfig, getEffectiveDayConfig, netDayMin } from "./schedule";
+import { sessionBlocks } from "./overlap";
+import {
+  type DayConfig,
+  addDaysStr,
+  getEffectiveDayConfig,
+  mondayOfStr,
+  netDayMin,
+} from "./schedule";
 import { hmLocal, todayLocal, ymdLocal } from "./dates";
 import { ABSENCE_LABEL, absenceForDay, getAbsencesForDate } from "./absence";
 import type {
@@ -91,6 +99,7 @@ export type DayContext = {
    * The shortfall is deducted (see breakRuleTopUp).
    */
   minBreak?: MinBreakRule;
+  friskvardMinPerWeek?: number; // covers missing time on worked days; 0/undefined = off
   confirmedDays?: Record<string, true>;
   lockedMonths?: Record<string, LockedMonth>;
   dayAdjustments?: Record<string, DayAdjustment>;
@@ -274,11 +283,6 @@ function isOpen(s: Session): boolean {
   return s.checkOut === null || s.checkOut === undefined;
 }
 
-function sessionMinutes(s: Session, now: number): number {
-  const end = isOpen(s) ? now : (s.checkOut as number);
-  return Math.max(0, minuteOf(end) - minuteOf(s.checkIn));
-}
-
 export type BreakRule = "registered" | "auto-lunch" | "punched-out" | "short" | "none";
 
 /**
@@ -298,20 +302,21 @@ export function workedFromSessions(
   rule: BreakRule;
   topUpMin: number;
 } {
-  let rawMin = 0;
-  for (const s of sessions) rawMin += sessionMinutes(s, now);
+  // Overlapping sessions are one block of time: counted once, and it can get the lunch.
+  const blocks = sessionBlocks(sessions, now);
+  const rawMin = blocks.reduce((sum, [a, b]) => sum + (b - a), 0);
   let breakMin = 0;
   let rule: BreakRule;
   if (sessions.some((s) => validBreak(s.breakMinutes) !== undefined)) {
     rule = "registered";
     for (const s of sessions) breakMin += validBreak(s.breakMinutes) ?? 0;
-  } else if (sessions.length === 1 && rawMin > thresholdMin) {
+  } else if (blocks.length === 1 && rawMin > thresholdMin) {
     rule = "auto-lunch";
     breakMin = Math.max(0, cfg.lunchMinutes || 0);
-  } else if (sessions.length > 1) {
+  } else if (blocks.length > 1) {
     rule = "punched-out";
   } else {
-    rule = sessions.length === 1 ? "short" : "none";
+    rule = blocks.length === 1 ? "short" : "none";
   }
   let topUpMin = 0;
   if (minBreak) {
@@ -451,6 +456,29 @@ function finiteOr0(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
+/** Friskvård already used earlier in the same week (Monday up to the day before `date`). */
+function friskvardBefore(date: string, ctx: DayContext): number {
+  const pot = ctx.friskvardMinPerWeek ?? 0;
+  let used = 0;
+  for (let d = mondayOfStr(date); d < date && used < pot; d = addDaysStr(d, 1)) {
+    if (ctx.trackingStartDate && d < ctx.trackingStartDate) continue;
+    if (ctx.flexBaseDate && d <= ctx.flexBaseDate) continue;
+    // Count this one day's own use by evaluating it with what is left of the pot.
+    const own = { ...ctx, friskvardMinPerWeek: 0 };
+    const cfg = getEffectiveDayConfig(d, ctx.schedule, ctx.exceptions ?? {});
+    const ev = evaluateDay(d, own, { explain: false });
+    if (ev.status !== "reported" && ev.status !== "partial") continue;
+    if (!ctx.dayAdjustments?.[d] && !sessionsOn(ctx.sessions, d).length) continue;
+    const norm = cfg.active ? netDayMin(cfg) : 0;
+    const friskReq = absenceForDay(ctx.absences, d, cfg)
+      .items.filter((i) => i.entry.category === "friskard")
+      .reduce((sum, i) => sum + i.minutes, 0);
+    const excusedOther = Math.max(0, ev.absence.excusedMin - friskReq);
+    used += Math.max(0, norm - excusedOther - ev.absence.flexMin - ev.workedMin);
+  }
+  return Math.min(pot, used);
+}
+
 export function evaluateDay(
   date: string,
   ctx: DayContext,
@@ -571,6 +599,9 @@ export function evaluateDay(
     say(
       `Stämplat ${done.map((s) => `${hmLocal(s.checkIn)}–${hmLocal(s.checkOut as number)}`).join(", ")}`,
     );
+    if (sessionBlocks(done, now).length < done.length) {
+      say("Passen överlappar – samma tid räknas bara en gång");
+    }
     say(breakLine(w.rule, w.breakMin - w.topUpMin, threshold));
     if (topUp > 0 && minBreak) say(topUpLine(minBreak, topUp));
     say(`Arbetat ${fmtDuration(workedMin)}`);
@@ -609,6 +640,25 @@ export function evaluateDay(
         ? `Ingen registrering för resten av dagen (${fmtDuration(remainder)}) – den saknas och påverkar inte flexsaldot förrän du fyller i den`
         : "Ingen registrering – dagen saknas och påverkar inte flexsaldot förrän du fyller i den",
     );
+  }
+
+  // Friskvård fills time missing from a worked day, and never gives plus flex.
+  if ((status === "reported" || status === "partial") && (adj || done.length > 0)) {
+    const friskReq = abs.items
+      .filter((i) => i.entry.category === "friskard")
+      .reduce((sum, i) => sum + i.minutes, 0);
+    const excusedOther = Math.max(0, abs.excusedMin - friskReq);
+    // What the day is short without any friskvård (explicit flex leave is not a shortfall).
+    const short = Math.max(0, normMin - excusedOther - abs.flexMin - workedMin);
+    const manual = Math.min(friskReq, short);
+    const pot = ctx.friskvardMinPerWeek ?? 0;
+    const auto =
+      pot > 0
+        ? Math.min(short - manual, Math.max(0, pot - friskvardBefore(date, ctx) - manual))
+        : 0;
+    flexDelta = workedMin - Math.max(0, normMin - excusedOther) + manual + auto;
+    if (auto > 0) say(`Friskvård täcker ${fmtDuration(auto)} av det som saknas`);
+    if (friskReq > manual) say("Friskvård ger inte plusflex – bara det som saknas täcks");
   }
 
   const beforeStart = !ctx.trackingStartDate || date < ctx.trackingStartDate;

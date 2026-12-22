@@ -223,6 +223,11 @@ export function createCore({
       if (e2e || isEnvelope(state)) return fail(409, MESSAGES.notMigrated, "NOT_MIGRATED");
       if (!isPlainObject(state)) return fail(400, MESSAGES.badState);
     }
+    // Optimistic lock: a write built on an older revision would erase what came in between.
+    // Older clients send no baseRev and are let through.
+    if (b.baseRev !== undefined && b.baseRev !== (u.stateUpdatedAt ?? 0)) {
+      return fail(409, MESSAGES.conflict, "CONFLICT");
+    }
     const rev = nextRev(u);
     u.state = state;
     u.stateUpdatedAt = rev;

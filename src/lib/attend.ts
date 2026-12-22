@@ -1,5 +1,6 @@
 // "Att åtgärda": everything the user should look at, derived from the day evaluation.
 // Pure — AttendCard only renders what this returns.
+import { overlapping } from "./overlap";
 import { type DayConfig, addDaysStr, shiftMinutes } from "./schedule";
 import { isYmd, monthRange, ymdLocal } from "./dates";
 import { type DayContext } from "./days";
@@ -33,6 +34,7 @@ export type AttendSummary = {
   days: string[]; // newest first
   receipts: ExpenseEntry[]; // newest first
   longSessions: { session: Session; elapsedMin: number }[];
+  overlaps: { date: string; sessions: Session[] }[]; // newest first
   monthPrompt: MonthPrompt | null;
   total: number; // number of things needing attention
 };
@@ -69,10 +71,27 @@ export function buildAttend(input: {
     }
   }
 
+  // Days where two sessions cover the same time. An adjusted day ignores its sessions.
+  const byDay = new Map<string, Session[]>();
+  for (const s of ctx.sessions) {
+    const date = ymdLocal(new Date(s.checkIn));
+    if (date < cutoff || isMonthLocked(date.slice(0, 7), ctx) || ctx.dayAdjustments?.[date])
+      continue;
+    if (overlapping(s, ctx.sessions, now).length === 0) continue;
+    byDay.set(date, [...(byDay.get(date) ?? []), s]);
+  }
+  const overlaps = [...byDay]
+    .map(([date, list]) => ({ date, sessions: list.sort((a, b) => a.checkIn - b.checkIn) }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+
   const monthPrompt = buildMonthPrompt(flexCtx, today);
   const total =
-    days.length + (receipts.length > 0 ? 1 : 0) + longSessions.length + (monthPrompt ? 1 : 0);
-  return { dayKind, days, receipts, longSessions, monthPrompt, total };
+    days.length +
+    (receipts.length > 0 ? 1 : 0) +
+    longSessions.length +
+    overlaps.length +
+    (monthPrompt ? 1 : 0);
+  return { dayKind, days, receipts, longSessions, overlaps, monthPrompt, total };
 }
 
 /** From the 25th: offer to confirm and lock the running month. */
