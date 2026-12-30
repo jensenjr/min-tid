@@ -1,4 +1,5 @@
 import type { ScheduleException } from "./types";
+import { freeHolidayOn } from "./holidays";
 
 // ─── Types ────────────────────────────────────────────────────
 export type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
@@ -294,6 +295,7 @@ export function weeklyNetMinFor(source: ScheduleSource, dateStr: string): number
  * The schedule for a date: the period in force → its rotation week → the weekday.
  * A schedule exception (company-wide shortened day etc.) overrides endTime/lunch on top.
  * A plain WeekSchedule behaves as before (one week, valid forever).
+ * A free holiday (holidays.ts, from 2027) is inactive whatever the schedule says.
  */
 export function getEffectiveDayConfig(
   dateStr: string,
@@ -302,7 +304,8 @@ export function getEffectiveDayConfig(
 ): DayConfig {
   const period = periodFor(schedule, dateStr);
   const week = period.rotation.weeks[rotationWeekIndex(period, dateStr)];
-  const base = week[DAY_KEYS[weekdayIndex(dateStr)]];
+  const scheduled = week[DAY_KEYS[weekdayIndex(dateStr)]];
+  const base = freeHolidayOn(dateStr) ? { ...scheduled, active: false } : scheduled;
   const exc = exceptions[dateStr];
   if (!exc) return base;
   return {

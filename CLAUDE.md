@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Current version: 1.11.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
+> **Current version: 1.12.0.** Exposed to the UI via `__APP_VERSION__` (set by Vite from the root `package.json`) and shown in Mer → Om appen and at the bottom of the settings modal. Bump versions in both `package.json` and `server/package.json` together.
 
 ## Commands
 
@@ -225,7 +225,7 @@ computeFlex(ctx, { from?, to? }) → { minutes, missingDays, unconfirmedDays } /
 
 ### Red days and week numbers (1.5.0)
 
-- **`src/lib/holidays.ts`** — `holidaysOf(year)` (Swedish public holidays, red, plus the named eves Påskafton / Midsommarafton / Julafton / Nyårsafton, not red; Easter by the Gregorian algorithm, Midsommardagen and Alla helgons dag = the Saturday in a fixed week), `holidayOn(date)`, `isRedDay(date)` (Sundays + public holidays). **Display only**: the calendar grid (red date, name in the cell from lg), the list (red date + name), `DaySheet` and the Idag header. A red day never changes the norm or flex; being off on one is still the absence "Helgdag" (or a day off in the schedule). Tests: `__tests__/holidays.test.ts`.
+- **`src/lib/holidays.ts`** — `holidaysOf(year)` (Swedish public holidays, red, plus the named eves Påskafton / Midsommarafton / Julafton / Nyårsafton, not red; Easter by the Gregorian algorithm, Midsommardagen and Alla helgons dag = the Saturday in a fixed week), `holidayOn(date)`, `isRedDay(date)` (Sundays + public holidays). Calendar grid (red date, name in the cell from lg), list, `DaySheet` and the Idag header. **From `FREE_HOLIDAYS_FROM` (2027-01-01, 1.12.0)** `freeHolidayOn(date)` (public holidays, Midsommarafton, Julafton, Nyårsafton) makes `getEffectiveDayConfig` return `active: false`: no norm, no flex minus, no vacation day, work is all plus. Earlier dates are display only (absence "Helgdag"). There is no per-user switch. Tests: `__tests__/holidays.test.ts`.
 - **Week numbers** — `weekOf(date)` / `weekLabel(date, long?)` in `format.ts` ("v. 49" / "vecka 49", ISO weeks). Calendar grid has a week column (`GRID_COLS`), the list groups by week, and Idag, `DaySheet` and "Att åtgärda" show the week where it fits.
 
 ### Excel import and export (`src/lib/excel/`)
