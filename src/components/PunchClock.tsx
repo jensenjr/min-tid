@@ -109,6 +109,15 @@ import {
   mergeTravelState,
   migrateTravelState,
 } from "../lib/travel";
+import {
+  mergePresets,
+  parseExpensePresets,
+  parseTripPresets,
+  upsertPreset,
+  type ExpensePreset,
+  type TripPreset,
+} from "../lib/presets";
+import { PresetsRow } from "./PresetsUi";
 import { fmtTime, monthTitle } from "../lib/format";
 import { nextTrackingStart, punchLeaveEstimate, scheduledLeaveTime } from "../lib/today";
 import type {
@@ -184,6 +193,8 @@ function load(demo: boolean): StorageShape {
       flexBaseDate: isYmd(p.flexBaseDate) ? p.flexBaseDate : undefined,
       flexAdjustments: parseFlexAdjustments(p.flexAdjustments),
       vacation: parseVacation(p.vacation),
+      tripPresets: parseTripPresets(p.tripPresets),
+      expensePresets: parseExpensePresets(p.expensePresets),
       friskvardMinPerWeek:
         typeof p.friskvardMinPerWeek === "number" ? p.friskvardMinPerWeek : undefined,
       trackingStartDate,
@@ -276,6 +287,14 @@ function mergeSyncState(server: SyncState, local: SyncState): SyncState {
     ),
     // travel: union by id (local wins); travelRules: local wins.
     ...mergeTravelState(server, local),
+    tripPresets: mergePresets(
+      parseTripPresets(server.tripPresets),
+      parseTripPresets(local.tripPresets),
+    ),
+    expensePresets: mergePresets(
+      parseExpensePresets(server.expensePresets),
+      parseExpensePresets(local.expensePresets),
+    ),
     scheduleExceptions: {
       ...((server.scheduleExceptions as Record<string, ScheduleException>) ?? {}),
       ...((local.scheduleExceptions as Record<string, ScheduleException>) ?? {}),
@@ -344,6 +363,8 @@ export default function PunchClock() {
   const [travelRules, setTravelRules] = useState<TravelRules>(
     boot.travelRules ?? DEFAULT_TRAVEL_RULES,
   );
+  const [tripPresets, setTripPresets] = useState<TripPreset[]>(boot.tripPresets ?? []);
+  const [expensePresets, setExpensePresets] = useState<ExpensePreset[]>(boot.expensePresets ?? []);
   const [expenseModal, setExpenseModal] = useState(false);
   const [flexBaseMinutes, setFlexBaseMinutes] = useState(boot.flexBaseMinutes ?? 0);
   // The balance above is at the END of this day (Excel import "Saldon"); flex accrues after it.
@@ -550,6 +571,8 @@ export default function PunchClock() {
     setExpenses(ts.expenses);
     setTravel(ts.travel);
     setTravelRules(ts.travelRules);
+    setTripPresets(parseTripPresets(s.tripPresets));
+    setExpensePresets(parseExpensePresets(s.expensePresets));
     setFlexBaseMinutes(typeof s.flexBaseMinutes === "number" ? s.flexBaseMinutes : 0);
     setFlexBaseDate(isYmd(s.flexBaseDate) ? s.flexBaseDate : undefined);
     setFlexAdjustments(parseFlexAdjustments(s.flexAdjustments));
@@ -678,6 +701,8 @@ export default function PunchClock() {
         expenses,
         travel,
         travelRules,
+        tripPresets,
+        expensePresets,
         flexBaseMinutes,
         flexBaseDate,
         flexAdjustments,
@@ -706,6 +731,8 @@ export default function PunchClock() {
       expenses,
       travel,
       travelRules,
+      tripPresets,
+      expensePresets,
       flexBaseMinutes,
       flexBaseDate,
       flexAdjustments,
@@ -740,6 +767,8 @@ export default function PunchClock() {
     expenses,
     travel,
     travelRules,
+    tripPresets,
+    expensePresets,
     flexBaseMinutes,
     flexBaseDate,
     flexAdjustments,
@@ -1105,8 +1134,12 @@ export default function PunchClock() {
     setFlexAdjustments((prev) => prev.filter((a) => a.id !== adj.id));
   }
 
-  function handleSaveExpense(entry: ExpenseEntry) {
+  function handleSaveExpense(entry: ExpenseEntry, preset?: ExpensePreset) {
     setExpenses((prev) => [...prev, entry]);
+    if (preset) {
+      setExpensePresets((prev) => upsertPreset(prev, preset));
+      showToast(`Sparad som återkommande utgift: ${preset.name}`);
+    }
     setExpenseModal(false);
   }
   function handleDeleteExpense(id: string) {
@@ -1438,7 +1471,7 @@ export default function PunchClock() {
   const weekStartStr = ymdLocal(getWeekMonday(new Date()));
   // Flex = a fold over evaluateDay (src/lib/days.ts). Today counts once it is settled.
   // Everything the views show about a day is derived from this one context.
-  const travelEnabled = travelRules.enabled ?? travel.length > 0;
+  const travelEnabled = travelRules.enabled ?? (travel.length > 0 || tripPresets.length > 0);
   const flexCtx: DayContext = {
     sessions,
     absences,
@@ -1579,6 +1612,14 @@ export default function PunchClock() {
     travelRules: (
       <TravelRulesRow rules={travelRules} enabled={travelEnabled} onChange={setTravelRules} />
     ),
+    presets: (
+      <PresetsRow
+        trips={tripPresets}
+        expenses={expensePresets}
+        onTrips={setTripPresets}
+        onExpenses={setExpensePresets}
+      />
+    ),
   };
   const reportSlots: ReportSlots = {
     travel: (p) =>
@@ -1606,6 +1647,10 @@ export default function PunchClock() {
         dayConfig={getEffectiveDayConfig(adjustDate, schedules, scheduleExceptions)}
         rules={travelRules}
         onChange={setTravel}
+        presets={tripPresets}
+        onSavePreset={(p) => setTripPresets((prev) => upsertPreset(prev, p))}
+        onAddExpense={(e) => setExpenses((prev) => [...prev, e])}
+        onRemoveExpense={handleDeleteExpense}
       />
     ) : null;
 
@@ -2025,6 +2070,7 @@ export default function PunchClock() {
         open={expenseModal}
         onClose={() => setExpenseModal(false)}
         onSave={handleSaveExpense}
+        presets={expensePresets}
       />
 
       <AdjustDaySheet

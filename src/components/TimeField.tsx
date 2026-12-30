@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { isCompleteTyped, parseTyped } from "../lib/timeField";
+import { Ico } from "./icons";
 
 // 24-hour clock popover (the browser's own picker shows AM/PM in some locales and cannot be
 // styled): hours 00–23 and minutes in 5-minute steps, tap to set. The typed field above it
@@ -10,9 +11,11 @@ const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "
 function ClockPopover({
   value,
   clearable,
+  align,
   onPick,
   onClose,
 }: {
+  align: "left" | "right";
   value: string;
   clearable: boolean;
   onPick: (v: string) => void;
@@ -31,7 +34,7 @@ function ClockPopover({
       <div
         role="dialog"
         aria-label="Välj tid (24 timmar)"
-        className="absolute right-0 top-full mt-2 z-50 w-[250px] rounded-[18px] bg-pc-surface border border-pc-line p-3"
+        className={`absolute ${align === "left" ? "left-0" : "right-0"} top-full mt-2 z-50 w-[250px] rounded-[18px] bg-pc-surface border border-pc-line p-3`}
         style={{ boxShadow: "0 8px 28px rgb(0 0 0 / 0.25)" }}
       >
         <div className="text-[11px] font-semibold text-pc-muted mb-1.5">Timme</div>
@@ -117,6 +120,8 @@ export default function TimeField({
   clearable = false,
   disabled = false,
   compact = false,
+  clearButton = false,
+  popoverAlign = "right",
   className = "pc-input",
   style,
 }: {
@@ -130,6 +135,10 @@ export default function TimeField({
   disabled?: boolean;
   /** Small variant for the schedule rows. */
   compact?: boolean;
+  /** A small × inside the field that empties it and puts the cursor there. */
+  clearButton?: boolean;
+  /** Which edge of the field the clock opens from. */
+  popoverAlign?: "left" | "right";
   className?: string;
   style?: CSSProperties;
 }) {
@@ -137,6 +146,7 @@ export default function TimeField({
   const [focused, setFocused] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const typedRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
 
   // Follow outside changes (clock picker, other fields) while the user isn't typing.
@@ -163,57 +173,76 @@ export default function TimeField({
   };
 
   const { marginBottom, ...fieldStyle } = style ?? {};
-  const size = compact ? 34 : 52;
+  const size = compact ? 34 : clearButton ? 40 : 52;
+  const showClear = clearButton && !disabled && !focused && !!value;
 
   return (
     <div
-      className="flex items-stretch gap-2"
+      className={`relative flex items-stretch ${clearButton ? "gap-1.5" : "gap-2"}`}
       style={{ marginBottom: marginBottom ?? (compact ? 0 : 16) }}
     >
-      <input
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        aria-label={label}
-        aria-invalid={invalid || undefined}
-        disabled={disabled}
-        value={text}
-        placeholder={focused && value ? value : placeholder}
-        maxLength={5}
-        onFocus={() => {
-          setFocused(true);
-          setInvalid(false);
-          typedRef.current = false;
-          setText("");
-        }}
-        onChange={(e) => {
-          typedRef.current = true;
-          const next = e.target.value.replace(/[^\d:., ]/g, "");
-          setText(next);
-          // Let the rest of the form follow along as soon as the time is complete.
-          if (isCompleteTyped(next)) {
-            const parsed = parseTyped(next);
-            if (parsed) onChange(parsed);
-          }
-        }}
-        onBlur={commitTyped}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-          if (e.key === "Escape") {
+      <span className="relative flex flex-1 min-w-0">
+        <input
+          ref={inputRef}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label={label}
+          aria-invalid={invalid || undefined}
+          disabled={disabled}
+          value={text}
+          placeholder={focused && value ? value : placeholder}
+          maxLength={5}
+          onFocus={() => {
+            setFocused(true);
+            setInvalid(false);
             typedRef.current = false;
-            e.currentTarget.blur();
-          }
-        }}
-        className={`${className} tabular-nums`}
-        style={{
-          marginBottom: 0,
-          flex: 1,
-          minWidth: 0,
-          ...(invalid ? { borderColor: "var(--pc-danger)" } : null),
-          ...fieldStyle,
-        }}
-      />
-      <span className="relative shrink-0">
+            setText("");
+          }}
+          onChange={(e) => {
+            typedRef.current = true;
+            const next = e.target.value.replace(/[^\d:., ]/g, "");
+            setText(next);
+            // Let the rest of the form follow along as soon as the time is complete.
+            if (isCompleteTyped(next)) {
+              const parsed = parseTyped(next);
+              if (parsed) onChange(parsed);
+            }
+          }}
+          onBlur={commitTyped}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Escape") {
+              typedRef.current = false;
+              e.currentTarget.blur();
+            }
+          }}
+          className={`${className} tabular-nums`}
+          style={{
+            marginBottom: 0,
+            flex: 1,
+            minWidth: 0,
+            ...(invalid ? { borderColor: "var(--pc-danger)" } : null),
+            ...(showClear ? { paddingRight: 34 } : null),
+            ...fieldStyle,
+          }}
+        />
+        {showClear && (
+          <button
+            type="button"
+            aria-label={`Rensa ${label.toLowerCase()}`}
+            onClick={() => {
+              setInvalid(false);
+              onChange("");
+              inputRef.current?.focus();
+            }}
+            className="absolute right-0 inset-y-0 w-9 flex items-center justify-center text-pc-muted"
+          >
+            <Ico name="x" className="w-4 h-4" />
+          </button>
+        )}
+      </span>
+      <span className="shrink-0">
         <button
           type="button"
           disabled={disabled}
@@ -229,6 +258,7 @@ export default function TimeField({
           <ClockPopover
             value={value}
             clearable={clearable}
+            align={popoverAlign}
             onPick={(v) => {
               setInvalid(false);
               onChange(v);

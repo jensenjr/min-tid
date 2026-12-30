@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- guide-reviewed: the app version this guide was last checked against. guide.test.ts fails
          when it differs from package.json, so a version bump forces a look at this page. -->
-    <meta name="guide-reviewed" content="1.12.0" />
+    <meta name="guide-reviewed" content="1.14.0" />
     <title>Användarmanual – __APP_NAME__</title>
     <style>
       :root {
@@ -185,7 +185,7 @@
           <div class="figs">
             <figure class="phone">
               <img src="img/idag.png" alt="Idag-vyn med tre knappar" loading="lazy" />
-              <figcaption>Idag: Stämpla in, Enligt schema och Stämpla ut bredvid varandra.</figcaption>
+              <figcaption>Idag: Stämpla in, Ange tid och Stämpla ut bredvid varandra.</figcaption>
             </figure>
             <figure class="phone">
               <img src="img/nar-borjade-du.png" alt="Frågan När började du?" loading="lazy" />
@@ -194,7 +194,7 @@
           </div>
           <ul>
             <li><b>Stämpla in</b> startar dagen nu. Börjar du långt från schemats start (mer än en timme) frågar appen om du vill stämpla in nu, enligt schema eller på en egen tid.</li>
-            <li><b>Enligt schema</b> bekräftar att du jobbade som planerat. <b>Ångra</b> finns kvar.</li>
+            <li><b>Ange tid</b> öppnar dagen med schemats tider ifyllda. Tryck <b>Spara</b> så är den klar. Vill du skriva något annat: tryck på krysset i fältet, eller i fältet, och skriv. Under <b>Flera dagar</b> fyller du en hel period på en gång.</li>
             <li><b>Stämpla ut</b> avslutar passet. Har du inte stämplat in frågar appen <b>När började du?</b> med schemats start förvald, eller <b>Annan tid</b>, och stämplar sedan ut dig nu.</li>
             <li><b>Justera dag</b>: start, slut, rast och anteckning. Har du stämplat börjar den med dina stämplade tider (och rasten du var utstämplad), så du kan till exempel bara lägga till en lunch under <i>Rast</i>. Justeringen ersätter stämplingarna i beräkningen. En liten förhandsvisning visar hur flexen påverkas.</li>
             <li><b>Frånvaro</b>: sjuk, VAB, semester, <b>Flex ledig</b>, helgdag m.m. Välj hel dag eller timmar, så kan du ta till exempel VAB en halv dag och Flex ledig en halv dag.</li>
@@ -276,6 +276,13 @@
             <img src="img/utlagg.png" alt="Formuläret Lägg till utlägg" loading="lazy" />
             <figcaption>Lägg till utlägg.</figcaption>
           </figure>
+          <h3>Resmål och återkommande utgifter</h3>
+          <p>
+            Under <b>Mer</b> → <span class="btn">Resmål och återkommande utgifter</span> sparar du
+            det du lägger in ofta. Ett sparat resmål lägger in restiden och, om du angett
+            kilometer, milersättningen med ett tryck. En återkommande utgift fyller i formuläret
+            under <i>Lägg till utlägg</i>. Du väljer datum varje gång, inget läggs in av sig självt.
+          </p>
           <h3>Restid</h3>
           <div class="note">
             <b>Läs på först.</b> Restid används inte i appen förrän du slår på den. Hur restid ska

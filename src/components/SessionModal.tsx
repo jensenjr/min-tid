@@ -71,6 +71,18 @@ export default function SessionModal({
   const dayCfg = getEffectiveDayConfig(date, schedule);
   const scheduledMins = netDayMin(dayCfg);
 
+  // A new session follows the chosen day's schedule as long as the times are untouched.
+  function changeDate(next: string) {
+    const before = getEffectiveDayConfig(date, schedule);
+    const after = getEffectiveDayConfig(next, schedule);
+    setDate(next);
+    if (isEdit || !next) return;
+    if (startTime !== (before.active ? before.startTime : "")) return;
+    if (endTime !== (before.active ? before.endTime : "")) return;
+    setStartTime(after.active ? after.startTime : "");
+    setEndTime(after.active ? after.endTime : "");
+  }
+
   const presetPcts = [100, 75, 50, 25] as const;
 
   // The sessions a multi-day save would create (see lib/fill.ts for the rules).
@@ -111,6 +123,15 @@ export default function SessionModal({
       checkOut,
       manual: true,
       note: note.trim() || undefined,
+      // The scheduled shift gets the scheduled lunch, so the day comes out at exactly the
+      // norm (also a short one that the automatic lunch rule would leave alone).
+      ...(!isEdit &&
+      dayCfg.active &&
+      startTime === dayCfg.startTime &&
+      endTime === dayCfg.endTime &&
+      !(existingSessions ?? []).some((x) => ymdLocal(new Date(x.checkIn)) === date)
+        ? { breakMinutes: dayCfg.lunchMinutes }
+        : {}),
     });
   }
 
@@ -142,6 +163,17 @@ export default function SessionModal({
       : null;
   const previewMin = previewMs !== null && previewMs > 0 ? previewMs / 60000 : null;
 
+  // Net of the lunch, the way the day will be counted (see evaluateDay).
+  const alone = !(existingSessions ?? []).some(
+    (x) => x.id !== session?.id && ymdLocal(new Date(x.checkIn)) === date,
+  );
+  const untouched = dayCfg.active && startTime === dayCfg.startTime && endTime === dayCfg.endTime;
+  const lunch =
+    previewMin !== null && alone && dayCfg.active && (untouched || previewMin > 300)
+      ? dayCfg.lunchMinutes
+      : 0;
+  const netMin = previewMin === null ? null : previewMin - lunch;
+
   const plan = multiDay ? buildMultiDayPlan() : null;
   const singleBlock = !multiDay ? dayBlock?.(date) : null;
 
@@ -152,18 +184,18 @@ export default function SessionModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-4 overflow-y-auto"
         style={{
-          paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
+          paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
           maxHeight: "92dvh",
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 bg-pc-line rounded-full mx-auto md:hidden mb-5" />
-        <div className="font-extrabold text-[22px] tracking-tight mb-1">
-          {isEdit ? "Redigera pass" : "Lägg till tid"}
+        <div className="w-10 h-1 bg-pc-line rounded-full mx-auto md:hidden mb-3" />
+        <div className="font-extrabold text-[20px] tracking-tight">
+          {isEdit ? "Redigera pass" : "Ange tid"}
         </div>
-        <div className="text-[13px] text-pc-muted mb-5">
+        <div className="text-[13px] text-pc-muted mb-3">
           {multiDay
             ? "Fyll flera dagar på en gång med en andel av schemat."
             : dayCfg.active
@@ -173,14 +205,14 @@ export default function SessionModal({
 
         {/* Single day / multi-day toggle (only when adding) */}
         {!isEdit && (
-          <div className="flex gap-2 mb-5">
+          <div className="flex gap-2 mb-3">
             <button
               type="button"
               onClick={() => {
                 setMultiDay(false);
                 setErr("");
               }}
-              className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
+              className={`flex-1 py-2 rounded-[14px] text-[13px] font-bold border transition-colors ${
                 !multiDay
                   ? "bg-pc-orange text-white border-pc-orange"
                   : "bg-pc-bg border-pc-line text-pc-ink"
@@ -194,7 +226,7 @@ export default function SessionModal({
                 setMultiDay(true);
                 setErr("");
               }}
-              className={`flex-1 py-2.5 rounded-[14px] text-[13px] font-bold border transition-colors ${
+              className={`flex-1 py-2 rounded-[14px] text-[13px] font-bold border transition-colors ${
                 multiDay
                   ? "bg-pc-orange text-white border-pc-orange"
                   : "bg-pc-bg border-pc-line text-pc-ink"
@@ -211,80 +243,81 @@ export default function SessionModal({
             <input
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => changeDate(e.target.value)}
               className="pc-input"
             />
             {singleBlock === "locked" && (
-              <div className="text-[12px] text-amber-700 font-semibold -mt-2 mb-4">
+              <div className="text-[12px] text-amber-700 font-semibold -mt-2 mb-3">
                 <Ico name="lock" /> Månaden är låst — lås upp den för att lägga till tid.
               </div>
             )}
             {singleBlock === "adjusted" && (
-              <div className="text-[12px] text-amber-700 font-semibold -mt-2 mb-4">
+              <div className="text-[12px] text-amber-700 font-semibold -mt-2 mb-3">
                 Dagen är justerad. Stämplingar ersätts av justeringen.
               </div>
             )}
-            <Label>Starttid</Label>
-            <TimeField label="Starttid" value={startTime} onChange={setStartTime} />
-            <Label>
-              Sluttid{" "}
-              <span className="normal-case font-medium tracking-normal">
-                (valfri — lämna tom om pågående)
-              </span>
-            </Label>
-            <TimeField
-              label="Sluttid"
-              value={endTime}
-              onChange={setEndTime}
-              placeholder="Pågående"
-              clearable
-              style={{ marginBottom: endTime ? "8px" : "16px" }}
-            />
-            {endTime && (
-              <button
-                type="button"
-                onClick={() => setEndTime("")}
-                className="w-full text-center text-[13px] text-pc-muted font-semibold mb-4 py-2 rounded-[12px] bg-pc-bg hover:text-red-500 hover:bg-red-50 transition-colors"
-                aria-label="Rensa sluttid"
-              >
-                Rensa sluttid
-              </button>
-            )}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <Label>Start</Label>
+                <TimeField
+                  label="Starttid"
+                  value={startTime}
+                  onChange={setStartTime}
+                  clearable
+                  clearButton
+                  popoverAlign="left"
+                  style={{ marginBottom: 12 }}
+                />
+              </div>
+              <div className="min-w-0">
+                <Label>Stopp</Label>
+                <TimeField
+                  label="Sluttid"
+                  value={endTime}
+                  onChange={setEndTime}
+                  placeholder="Pågår"
+                  clearable
+                  clearButton
+                  style={{ marginBottom: 12 }}
+                />
+              </div>
+            </div>
           </>
         ) : (
           <>
-            <Label>Från</Label>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                if (e.target.value > toDate) setToDate(e.target.value);
-              }}
-              className="pc-input"
-            />
-            <Label>Till</Label>
-            <input
-              type="date"
-              value={toDate}
-              min={fromDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="pc-input"
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <Label>Från</Label>
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => {
+                    setFromDate(e.target.value);
+                    if (e.target.value > toDate) setToDate(e.target.value);
+                  }}
+                  className="pc-input min-w-0"
+                />
+              </div>
+              <div className="min-w-0">
+                <Label>Till</Label>
+                <input
+                  type="date"
+                  value={toDate}
+                  min={fromDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="pc-input min-w-0"
+                />
+              </div>
+            </div>
 
-            <Label>
-              Hur mycket jobbade du?{" "}
-              <span className="normal-case font-medium tracking-normal">
-                (andel av schemat per dag)
-              </span>
-            </Label>
-            <div className="grid grid-cols-4 gap-2 mb-4">
+            <Label>Andel av schemat per dag</Label>
+            <div className="grid grid-cols-4 gap-2 mb-3">
               {presetPcts.map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setPct(p)}
-                  className={`py-2.5 rounded-[12px] text-[13px] font-bold border transition-colors ${
+                  className={`py-2 rounded-[12px] text-[13px] font-bold border transition-colors ${
                     pct === p
                       ? "bg-pc-orange text-white border-pc-orange"
                       : "bg-pc-bg border-pc-line text-pc-ink"
@@ -300,57 +333,33 @@ export default function SessionModal({
         <Label>
           Anteckning <span className="normal-case font-medium tracking-normal">(valfri)</span>
         </Label>
-        <textarea
-          rows={2}
-          placeholder={
-            multiDay
-              ? "t.ex. VAB 50 %, delad omsorg"
-              : "t.ex. Startade tidigt, jobbade ikapp på kvällen…"
-          }
+        <input
+          type="text"
+          placeholder={multiDay ? "t.ex. VAB 50 %, delad omsorg" : "t.ex. Jobbade ikapp på kvällen"}
+          aria-label="Anteckning"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          style={{
-            width: "100%",
-            boxSizing: "border-box",
-            padding: "12px 14px",
-            borderRadius: "14px",
-            border: "1px solid var(--pc-line)",
-            fontSize: "15px",
-            outline: "none",
-            background: "var(--pc-apricot)",
-            fontWeight: 500,
-            color: "var(--pc-ink)",
-            resize: "none",
-            marginBottom: "16px",
-            fontFamily: "inherit",
-          }}
-          onFocus={(e) => {
-            e.currentTarget.style.borderColor = "var(--pc-orange)";
-            e.currentTarget.style.background = "var(--pc-surface)";
-          }}
-          onBlur={(e) => {
-            e.currentTarget.style.borderColor = "var(--pc-line)";
-            e.currentTarget.style.background = "var(--pc-apricot)";
-          }}
+          className="pc-input"
         />
 
-        {!multiDay && previewMin !== null && previewMin > 0 && (
-          <div className="bg-pc-peach rounded-2xl px-4 py-3 mb-4">
+        {!multiDay && netMin !== null && netMin > 0 && (
+          <div className="bg-pc-peach rounded-2xl px-4 py-2 mb-3">
             <div className="font-extrabold text-pc-orange-deep text-[17px]">
-              {fmtDur(previewMin)}
+              {fmtDur(netMin)}
+              {lunch > 0 && ` netto · ${lunch} min lunch`}
             </div>
             {scheduledMins > 0 && (
               <div className="text-[12px] text-pc-muted mt-0.5">
-                {previewMin >= scheduledMins
+                {netMin >= scheduledMins
                   ? `Uppfyller schema (${fmtMin(scheduledMins)})`
-                  : `${fmtMin(scheduledMins - previewMin)} kvar till schema`}
+                  : `${fmtMin(scheduledMins - netMin)} kvar till schema`}
               </div>
             )}
           </div>
         )}
 
         {multiDay && plan && !plan.tooLong && (
-          <div className="bg-pc-peach rounded-2xl px-4 py-3 mb-4">
+          <div className="bg-pc-peach rounded-2xl px-4 py-2 mb-3">
             {plan.days.length > 0 ? (
               <>
                 <div className="font-extrabold text-pc-orange-deep text-[17px]">
@@ -377,21 +386,21 @@ export default function SessionModal({
 
         {err && <div className="text-red-600 text-[13px] mb-3">{err}</div>}
 
-        <div className="grid grid-cols-2 gap-3 mt-2">
+        <div className="grid grid-cols-2 gap-3">
           <button
             onClick={onClose}
-            className="pc-press py-4 rounded-[16px] bg-pc-bg border border-pc-line font-bold text-[15px] text-pc-ink"
+            className="pc-press py-3 rounded-[16px] bg-pc-bg border border-pc-line font-bold text-[15px] text-pc-ink"
           >
             Avbryt
           </button>
           <button
             onClick={multiDay ? handleSaveMulti : handleSave}
-            className="pc-press py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px]"
+            className="pc-press py-3 rounded-[16px] bg-pc-orange text-white font-bold text-[15px]"
           >
             {isEdit
               ? "Spara ändringar"
               : multiDay
-                ? `Spara ${plan?.days.length ?? 0} dagar`
+                ? `Spara ${plan?.days.length ?? 0} ${plan?.days.length === 1 ? "dag" : "dagar"}`
                 : "Spara"}
           </button>
         </div>

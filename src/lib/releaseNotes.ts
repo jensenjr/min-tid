@@ -13,6 +13,19 @@ export const CHANGELOG_URL = "https://github.com/jensenjr/min-tid/blob/main/CHAN
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: "1.14.0",
+    date: "2026-12-30",
+    notes: [
+      "Knappen Enligt schema på Idag heter nu Ange tid: schemats tider är ifyllda, tryck Spara så är dagen klar.",
+      "Start och stopp ligger bredvid varandra och har varsitt kryss för att rensa.",
+    ],
+  },
+  {
+    version: "1.13.0",
+    date: "2026-12-30",
+    notes: ["Spara resor du gör ofta som resmål och utgifter som återkommer, under Mer."],
+  },
+  {
     version: "1.12.0",
     date: "2026-12-30",
     notes: [

@@ -53,6 +53,8 @@ const LISTS: Record<string, { key: (e: Obj) => string; order?: (e: Obj) => strin
   expenses: { key: byId },
   travel: { key: byId },
   flexAdjustments: { key: byId, order: (e) => e.date as string },
+  tripPresets: { key: byId },
+  expensePresets: { key: byId },
   schedules: { key: (e) => String(e.validFrom), order: (e) => e.validFrom as string },
   auditLog: { key: (e) => `${e.at}|${e.action}|${e.month}`, order: (e) => String(e.at) },
 };
