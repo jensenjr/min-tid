@@ -77,7 +77,7 @@ describe("free holidays from 2027", () => {
   });
 
   it("stays a day off under a shortened-day exception", () => {
-    const exceptions = { "2027-12-31": { date: "2027-12-31", endTime: "13:00" } };
+    const exceptions = { "2027-12-31": { type: "override" as const, endTime: "13:00" } };
     expect(getEffectiveDayConfig("2027-12-31", DEFAULT_SCHEDULE, exceptions).active).toBe(false);
   });
 

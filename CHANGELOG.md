@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.13.0] — 2026-12-30
+
+`test` and `main` are joined: `main` gets everything up to 1.12.0, and the saved trips and recurring expenses that until now existed only on `main` (released there as 1.3.0) are kept.
+
+- **Resmål och återkommande utgifter.** Save trips you make often (one tap adds travel time and mileage) and recurring expenses (just pick the date), under Mer → Resmål och återkommande utgifter.
+
 ## [1.12.0] — 2026-12-30
 
 ### Changed
@@ -506,7 +512,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/jensenjr/min-tid/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/jensenjr/min-tid/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/jensenjr/min-tid/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/jensenjr/min-tid/compare/v1.10.1...v1.10.2
