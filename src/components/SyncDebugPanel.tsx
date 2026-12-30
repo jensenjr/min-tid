@@ -14,6 +14,7 @@ import {
   storageText,
   type SyncFailure,
 } from "../lib/syncDiagnostics";
+import { Ico } from "./icons";
 
 // Shown in the profile/sync sheet only when "Felsökningsläge" is on. Everything here is
 // device-local diagnostics; the token and key material never appear.
@@ -114,8 +115,8 @@ export default function SyncDebugPanel({
       style={{ background: "var(--pc-apricot)", border: "1.5px dashed var(--pc-line-strong)" }}
     >
       <div className="flex items-center justify-between mb-2">
-        <div className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-(--pc-ink-soft)">
-          🛠 Felsökning
+        <div className="text-[12px] font-semibold text-(--pc-ink-soft)">
+          <Ico name="tool" /> Felsökning
         </div>
         <button
           type="button"
@@ -181,7 +182,7 @@ export default function SyncDebugPanel({
 
       {visibleLog.length > 0 && (
         <div className="mb-3">
-          <div className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-(--pc-muted) mb-1">
+          <div className="text-[12px] font-semibold text-(--pc-muted) mb-1">
             Fellogg ({visibleLog.length})
           </div>
           <div className="rounded-[10px] bg-pc-surface border border-(--pc-line) px-2 py-1.5 font-mono text-[10px] leading-relaxed text-(--pc-ink) max-h-[140px] overflow-y-auto">
@@ -195,16 +196,14 @@ export default function SyncDebugPanel({
         </div>
       )}
 
-      <div className="text-[10px] font-extrabold uppercase tracking-[0.1em] text-(--pc-muted) mb-1.5">
-        Skicka felrapport
-      </div>
+      <div className="text-[12px] font-semibold text-(--pc-muted) mb-1.5">Skicka felrapport</div>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={copy}
           className="pc-press py-2.5 rounded-[12px] bg-pc-surface border border-(--pc-line-strong) text-[12px] font-bold text-(--pc-ink)"
         >
-          {copied === "ok" ? "✓ Kopierat" : "1. Kopiera"}
+          {copied === "ok" ? "Kopierat" : "1. Kopiera"}
         </button>
         <a
           href={buildSyncReportMailto(reportInput)}

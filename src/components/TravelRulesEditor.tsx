@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { TravelRules } from "../lib/travel";
 
-const LABEL = "text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2";
+const LABEL = "text-[12px] font-semibold text-pc-muted mb-2";
 
 const OUTSIDE_OPTIONS: { value: TravelRules["outside"]; label: string; hint: string }[] = [
   {

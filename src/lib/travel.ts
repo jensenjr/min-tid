@@ -78,6 +78,7 @@ export function parseTravelRules(raw: unknown): TravelRules {
       ? Math.min(r.factor, 10)
       : DEFAULT_TRAVEL_RULES.factor;
   const out: TravelRules = { outside, factor, excludeNight: r.excludeNight === true };
+  if (typeof r.enabled === "boolean") out.enabled = r.enabled;
   if (typeof r.maxPerDayMin === "number" && Number.isFinite(r.maxPerDayMin) && r.maxPerDayMin > 0) {
     out.maxPerDayMin = Math.round(r.maxPerDayMin);
   }

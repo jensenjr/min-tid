@@ -163,6 +163,7 @@ export function buildDemoState(today: string): AppState {
   touched.add(vabDay);
 
   const adjust = (date: string, adj: Omit<DayAdjustment, "date">) => {
+    if (!scheduled(date, schedules)) return; // a holiday: nothing to adjust
     dayAdjustments[date] = { date, ...adj };
     touched.add(date);
   };
@@ -171,14 +172,15 @@ export function buildDemoState(today: string): AppState {
   adjust(weekDate(7, TUE), { start: "08:00", end: "19:00", note: "Release" });
 
   const longDay = weekDate(6, THU);
-  sessions.push({
-    id: "demo-session-1",
-    checkIn: at(longDay, "07:30"),
-    checkOut: at(longDay, "17:30"),
-    manual: true,
-    breakMinutes: 60,
-    note: "Tidig start, inventering",
-  });
+  if (scheduled(longDay, schedules))
+    sessions.push({
+      id: "demo-session-1",
+      checkIn: at(longDay, "07:30"),
+      checkOut: at(longDay, "17:30"),
+      manual: true,
+      breakMinutes: 60,
+      note: "Tidig start, inventering",
+    });
   touched.add(longDay);
 
   // A trip that starts before the shift: 30 min inside the schedule, 150 min outside it.
@@ -230,7 +232,7 @@ export function buildDemoState(today: string): AppState {
     },
   );
 
-  // ── Everything else that was scheduled is "Enligt schema ✓" ──
+  // ── Everything else that was scheduled is "Enligt schema" ──
   const confirmedDays: Record<string, true> = {};
   for (let d = start; d < today; d = addDaysStr(d, 1)) {
     if (!scheduled(d, schedules) || touched.has(d) || unconfirmed.has(d)) continue;

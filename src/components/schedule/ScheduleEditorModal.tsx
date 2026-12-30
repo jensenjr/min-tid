@@ -14,28 +14,10 @@ import {
   weeksBetween,
 } from "../../lib/schedule";
 import { ymdLocal } from "../../lib/dates";
-import type { ReportingMode } from "../../lib/types";
 import RotationEditor from "./RotationEditor";
 
-const MODE_OPTIONS: { key: ReportingMode; title: string; text: string }[] = [
-  {
-    key: "schedule",
-    title: "Enligt schema",
-    text: "Schemat är din tid. Du anger bara det som avviker.",
-  },
-  {
-    key: "punch",
-    title: "Stämpla",
-    text: "Du stämplar in och ut. Schemat är normen att jämföra mot.",
-  },
-];
-
 function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-      {children}
-    </div>
-  );
+  return <div className="text-[12px] font-semibold text-pc-muted mb-2">{children}</div>;
 }
 
 // "Planera dagar" bottom sheet. Saving appends a new schedule period (valid from the
@@ -43,15 +25,13 @@ function Label({ children }: { children: React.ReactNode }) {
 export default function ScheduleEditorModal({
   open,
   schedules,
-  reportingMode,
   onClose,
   onSave,
 }: {
   open: boolean;
   schedules: SchedulePeriod[];
-  reportingMode?: ReportingMode;
   onClose: () => void;
-  onSave: (schedules: SchedulePeriod[], reportingMode?: ReportingMode) => void;
+  onSave: (schedules: SchedulePeriod[]) => void;
 }) {
   const [validFrom, setValidFrom] = useState(() => ymdLocal(new Date()));
   const [weeks, setWeeks] = useState<WeekSchedule[]>(
@@ -59,7 +39,6 @@ export default function ScheduleEditorModal({
   );
   const [count, setCount] = useState(weeks.length);
   const [startWeekChoice, setStartWeekChoice] = useState<number | null>(null);
-  const [modeChoice, setModeChoice] = useState<ReportingMode | null>(null);
 
   // Reset the draft whenever the sheet opens (the instance stays mounted while closed).
   const prevOpen = useRef(false);
@@ -71,7 +50,6 @@ export default function ScheduleEditorModal({
       setWeeks([...base]);
       setCount(base.length);
       setStartWeekChoice(null);
-      setModeChoice(null);
     }
     prevOpen.current = open;
   }, [open, schedules]);
@@ -101,7 +79,6 @@ export default function ScheduleEditorModal({
 
   const normMin = visible.reduce((sum, w) => sum + weeklyNetMin(w), 0) / visible.length;
   const replaces = dateValid && schedules.some((p) => p.validFrom === validFrom);
-  const shownMode: ReportingMode = modeChoice ?? reportingMode ?? "punch";
 
   function changeCount(n: number) {
     setWeeks((prev) => {
@@ -120,7 +97,7 @@ export default function ScheduleEditorModal({
       anchorMonday,
       rotation: { weeks: visible },
     };
-    onSave(appendPeriod(schedules, period), modeChoice ?? undefined);
+    onSave(appendPeriod(schedules, period));
   }
 
   return (
@@ -130,7 +107,7 @@ export default function ScheduleEditorModal({
       onClick={onClose}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-5 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-5 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           maxHeight: "92dvh",
@@ -171,7 +148,7 @@ export default function ScheduleEditorModal({
         />
 
         {count > 1 && (
-          <div className="mt-4 bg-pc-apricot rounded-[18px] px-4 py-3 border border-pc-line">
+          <div className="mt-4 bg-pc-apricot rounded-[14px] px-4 py-3 border border-pc-line">
             {thisWeek !== null && (
               <div className="text-[14px] font-extrabold text-pc-ink mb-2">
                 Den här veckan är vecka {thisWeek} av {count}
@@ -193,36 +170,6 @@ export default function ScheduleEditorModal({
             </label>
           </div>
         )}
-
-        <div className="mt-6">
-          <Label>Hur ska dagarna registreras?</Label>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Registrering">
-            {MODE_OPTIONS.map((o) => {
-              const on = shownMode === o.key;
-              return (
-                <button
-                  key={o.key}
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setModeChoice(o.key)}
-                  className="text-left rounded-[16px] px-3 py-3 transition-colors"
-                  style={{
-                    background: on ? "var(--pc-orange-tint)" : "var(--pc-apricot)",
-                    border: on ? "1.5px solid var(--pc-orange)" : "1.5px solid var(--pc-line)",
-                  }}
-                >
-                  <div
-                    className="text-[14px] font-extrabold mb-1"
-                    style={{ color: on ? "var(--pc-orange)" : "var(--pc-ink)" }}
-                  >
-                    {o.title}
-                  </div>
-                  <div className="text-[11px] leading-snug text-pc-muted">{o.text}</div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
         <div className="grid grid-cols-2 gap-3 mt-6">
           <button
@@ -249,7 +196,7 @@ export default function ScheduleEditorModal({
               color: "white",
               fontWeight: 700,
               fontSize: "15px",
-              boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+              boxShadow: "none",
               opacity: dateValid ? 1 : 0.5,
             }}
           >

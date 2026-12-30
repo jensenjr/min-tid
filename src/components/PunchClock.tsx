@@ -1,4 +1,6 @@
+import { punchedDay } from "../lib/punchedDay";
 import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from "react";
+import { APP_NAME } from "../lib/brand";
 import { fmtDuration } from "../lib/days";
 import { overlapping } from "../lib/overlap";
 import Onboarding, { type OnboardingResult } from "./Onboarding";
@@ -9,6 +11,14 @@ import SettingsModal from "./SettingsModal";
 import SyncModal from "./SyncModal";
 import FlexBreakdownModal from "./FlexBreakdownModal";
 import LatePunchoutModal from "./LatePunchoutModal";
+import WhenStartedModal from "./WhenStartedModal";
+import StartTimeModal from "./StartTimeModal";
+import {
+  consumeStartFlexFromUrl,
+  readStartFlexMin,
+  startFlexCheck,
+  type StartCheck,
+} from "../lib/startFlex";
 import AutomationModal from "./AutomationModal";
 import SessionModal, { type DayBlock } from "./SessionModal";
 import DayExceptionModal from "./DayExceptionModal";
@@ -67,15 +77,16 @@ import {
   legacyScheduleOf,
   getEffectiveDayConfig,
 } from "../lib/schedule";
+import { sessionUntilNow } from "../lib/forgotIn";
 import { ymdLocal, todayLocal as todayStr, getWeekMonday, isYmd } from "../lib/dates";
 import {
   evaluateDay,
   fmtSignedDuration,
   liveDayDelta,
-  resolveReportingMode,
   sessionsOn,
   getAbsencesForDate,
   type DayContext,
+  type MinBreakRule,
 } from "../lib/days";
 import { computeFlex, computeWeeklyFlex } from "../lib/flex";
 import { parseVacation, vacationBalance, vacationLine } from "../lib/vacation";
@@ -132,6 +143,8 @@ import {
   shouldSync,
   storageKeyFor,
 } from "../lib/demo";
+import { Ico } from "./icons";
+import { CALENDAR_UNDER_TODAY_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 
 // ─── Constants ────────────────────────────────────────────────
 const SHORT_SESSION_THRESHOLD_MS = 60 * 1000;
@@ -248,7 +261,7 @@ function mergeSyncState(server: SyncState, local: SyncState): SyncState {
       parsePeriods(server.schedules) ?? [],
       parsePeriods(local.schedules) ?? [],
     ),
-    reportingMode: local.reportingMode ?? server.reportingMode,
+    reportingMode: "schedule",
     flexBaseMinutes: local.flexBaseMinutes,
     flexBaseDate: local.flexBaseDate,
     friskvardMinPerWeek: local.friskvardMinPerWeek ?? server.friskvardMinPerWeek,
@@ -312,6 +325,9 @@ export default function PunchClock() {
   const [schedules, setSchedules] = useState<SchedulePeriod[]>(boot.schedules);
   const [reportingMode, setReportingMode] = useState<ReportingMode | undefined>(boot.reportingMode);
   const [autoLunchThresholdMin, setAutoLunchThresholdMin] = useState(boot.autoLunchThresholdMin);
+  const [minBreak, setMinBreak] = useState<MinBreakRule | null>(boot.minBreak ?? null);
+  // Fixed hour, or this device's hidden `?startflex=` override (src/lib/startFlex.ts).
+  const [startFlexMin, setStartFlexMin] = useState<number>(readStartFlexMin);
   const [friskvardMinPerWeek, setFriskvardMinPerWeek] = useState(boot.friskvardMinPerWeek);
   const [friskvardSheet, setFriskvardSheet] = useState(false);
   const [confirmedDays, setConfirmedDays] = useState<Record<string, true>>(
@@ -366,6 +382,14 @@ export default function PunchClock() {
   const [exceptionModal, setExceptionModal] = useState<string | null>(null); // YYYY-MM-DD being edited
   const [flexBreakdownOpen, setFlexBreakdownOpen] = useState(false);
   const [latePunchoutOpen, setLatePunchoutOpen] = useState(false);
+  // A first check-in outside the "Flexibel starttid" window waits here for the user's choice.
+  // `source` is set only for a URL action, which is remembered for the dedupe and toasted.
+  const [startPrompt, setStartPrompt] = useState<{
+    check: StartCheck;
+    source?: ActionSource;
+  } | null>(null);
+  // "Stämpla ut" with no check-in today asks "När började du?" first.
+  const [whenStartedOpen, setWhenStartedOpen] = useState(false);
   const [confirmSheet, setConfirmSheet] = useState<{
     kind: "confirm" | "unlock";
     month: string;
@@ -444,7 +468,7 @@ export default function PunchClock() {
     const t = setInterval(() => {
       setTick((x) => x + 1);
 
-      // 🔔 NOTIFICATION HOOK — fires every 10 s.
+      // NOTIFICATION HOOK — fires every 10 s.
       // To add smart start/stop reminders, check here:
       //   const key  = dayKeyOf(new Date());
       //   const cfg  = schedule[key];           // has cfg.startTime / cfg.endTime
@@ -461,6 +485,8 @@ export default function PunchClock() {
   useEffect(() => {
     // ?action=in|out|toggle from a QR code / NFC tag / WiFi automation.
     // Parked in state and executed by the effect below once onboarding is done.
+    const flexOverride = consumeStartFlexFromUrl();
+    if (flexOverride !== null) setStartFlexMin(flexOverride);
     const urlAction = consumeActionFromUrl();
     // A QR/NFC punch must never land in the demo (and the dedupe key is a real-app key).
     if (urlAction && !demo) setPendingAction(urlAction);
@@ -493,6 +519,7 @@ export default function PunchClock() {
       method: api?.method ?? "GET",
       message: (e as Error)?.message ?? "Okänt fel",
       online: typeof navigator === "undefined" ? true : navigator.onLine,
+      code: api?.code,
     };
     setSyncFailure(failure);
     setSyncErrorLog(logSyncFailure(failure));
@@ -531,6 +558,7 @@ export default function PunchClock() {
     const ds = migrateDayStatusState(s);
     setReportingMode(ds.reportingMode);
     setAutoLunchThresholdMin(ds.autoLunchThresholdMin);
+    setMinBreak(ds.minBreak);
     setFriskvardMinPerWeek(s.friskvardMinPerWeek);
     setConfirmedDays(ds.confirmedDays);
     setLockedMonths(ds.lockedMonths);
@@ -649,6 +677,7 @@ export default function PunchClock() {
               method: "",
               message: (e as Error).message,
               online: typeof navigator === "undefined" ? true : navigator.onLine,
+              code: e instanceof SyncApiError ? e.code : undefined,
             }).headline.toLowerCase(),
         );
     } finally {
@@ -681,6 +710,7 @@ export default function PunchClock() {
         trackingStartDate,
         scheduleExceptions,
         autoLunchThresholdMin,
+        minBreak,
         friskvardMinPerWeek,
         confirmedDays,
         lockedMonths,
@@ -710,6 +740,7 @@ export default function PunchClock() {
       trackingStartDate,
       scheduleExceptions,
       autoLunchThresholdMin,
+      minBreak,
       friskvardMinPerWeek,
       confirmedDays,
       lockedMonths,
@@ -745,6 +776,7 @@ export default function PunchClock() {
     trackingStartDate,
     scheduleExceptions,
     autoLunchThresholdMin,
+    minBreak,
     friskvardMinPerWeek,
     confirmedDays,
     lockedMonths,
@@ -752,7 +784,7 @@ export default function PunchClock() {
     auditLog,
     syncToken,
     demo,
-  ]); // eslint-disable-line react-hooks/exhaustive-deps
+  ]);
 
   // Pull when the app opens with a token, and whenever it comes back to the
   // foreground or regains network — that is when the other device's changes land.
@@ -801,15 +833,60 @@ export default function PunchClock() {
   const activeSession = sessions.find((s) => !s.checkOut);
   const todaySessions = sessions.filter((s) => ymdLocal(new Date(s.checkIn)) === todayDate);
   const isIn = !!activeSession;
-  // A stored mode always wins; otherwise users with sessions keep punching.
-  const resolvedMode: ReportingMode = reportingMode ?? resolveReportingMode({ sessions });
+  // One way of reporting for everyone (1.10.0): unregistered days are "unconfirmed".
+  const resolvedMode: ReportingMode = "schedule";
   const todayCfg = getEffectiveDayConfig(todayDate, schedules, scheduleExceptions);
 
-  // Keep the scroll position of one tab from leaking into the next.
+  // Large phones and desktop show the calendar under Idag (one scroll); the Kalender tab
+  // then scrolls to it instead of switching view (hooks/useMediaQuery.ts).
+  const calendarUnderToday = useMediaQuery(CALENDAR_UNDER_TODAY_QUERY);
+  const calRef = useRef<HTMLElement | null>(null);
+  const [calInView, setCalInView] = useState(false);
+  const [navTick, setNavTick] = useState(0);
+  const prevViewRef = useRef<View>(view);
+  const shownView: View = calendarUnderToday && view === "calendar" ? "today" : view;
+
+  // Keep the scroll position of one tab from leaking into the next. With the calendar under
+  // Idag, Idag and Kalender are two anchors on one page: scroll smoothly between them.
   const mainRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    mainRef.current?.scrollTo(0, 0);
-  }, [view]);
+    const prev = prevViewRef.current;
+    prevViewRef.current = view;
+    const samePage =
+      calendarUnderToday &&
+      (prev === "today" || prev === "calendar") &&
+      (view === "today" || view === "calendar");
+    const behavior: ScrollBehavior = samePage ? "smooth" : "auto";
+    if (calendarUnderToday && view === "calendar") {
+      calRef.current?.scrollIntoView({ block: "start", behavior });
+    } else {
+      mainRef.current?.scrollTo({ top: 0, behavior });
+    }
+  }, [view, navTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which of Idag / Kalender the nav highlights while the two share a page.
+  useEffect(() => {
+    const el = calRef.current;
+    const root = mainRef.current;
+    if (!calendarUnderToday || shownView !== "today" || !el || !root) {
+      setCalInView(false);
+      return;
+    }
+    const io = new IntersectionObserver(([e]) => setCalInView(e.isIntersecting), {
+      root,
+      rootMargin: "0px 0px -55% 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [calendarUnderToday, shownView]);
+  const activeNav: View =
+    calendarUnderToday && shownView === "today" ? (calInView ? "calendar" : "today") : view;
+
+  function goTo(key: View) {
+    setFocusExpenses(false);
+    setView(key);
+    setNavTick((n) => n + 1);
+  }
 
   function handlePunch() {
     if (isIn && activeSession) {
@@ -824,8 +901,59 @@ export default function PunchClock() {
       }
       doCheckOut();
     } else {
-      doCheckIn();
+      requestCheckIn();
     }
+  }
+
+  /** The "Stämpla ut" button: check out, or ask when the day began if nobody checked in. */
+  function handleCheckOut() {
+    if (isIn) {
+      handlePunch();
+      return;
+    }
+    if (blockIfLocked(todayDate)) return;
+    setWhenStartedOpen(true);
+  }
+
+  function handleWhenStarted(startMs: number) {
+    setWhenStartedOpen(false);
+    const s = sessionUntilNow(startMs, now(), crypto.randomUUID());
+    if (!s) {
+      showToast("Starttiden måste vara minst 5 minuter före nu.");
+      return;
+    }
+    addSessions([s]);
+    showToast(`Utstämplad ${fmtTime(s.checkOut ?? now())} (start ${fmtTime(s.checkIn)})`);
+  }
+
+  /**
+   * Check in now, or ask for a start time first when it is far from the schedule.
+   * `source` = a URL action (QR / NFC / WiFi / shortcut); the button passes none.
+   */
+  function requestCheckIn(source?: ActionSource) {
+    const check = startFlexCheck({
+      flexMin: startFlexMin,
+      cfg: todayCfg,
+      date: todayDate,
+      nowMs: now(),
+      hasSessionToday: todaySessions.length > 0,
+    });
+    if (check) setStartPrompt({ check, source });
+    else checkInAndReport(source);
+  }
+
+  function handleStartChoice(startMs: number | undefined) {
+    if (!startPrompt) return;
+    setStartPrompt(null);
+    checkInAndReport(startPrompt.source, startMs);
+  }
+
+  /** Check in; a URL action is also remembered for the 2-minute dedupe and toasted. */
+  function checkInAndReport(source?: ActionSource, atMs?: number) {
+    doCheckIn(source, atMs);
+    if (!source) return;
+    rememberAction("in");
+    showToast(`Incheckad ${fmtTime(atMs ?? now())} via ${SOURCE_META[source].label}`);
   }
 
   function doCheckIn(source?: ActionSource, atMs?: number) {
@@ -865,9 +993,7 @@ export default function PunchClock() {
         setConfirmAction(a);
         return;
       }
-      rememberAction("in");
-      doCheckIn(a.source);
-      showToast(`${meta.emoji} Incheckad ${fmtTime(now())} via ${meta.label}`);
+      requestCheckIn(a.source);
     } else {
       if (!activeSession) {
         showToast("Du är inte incheckad");
@@ -888,7 +1014,7 @@ export default function PunchClock() {
       }
       rememberAction("out");
       doCheckOut();
-      showToast(`${meta.emoji} Utcheckad ${fmtTime(now())} via ${meta.label}`);
+      showToast(`Utcheckad ${fmtTime(now())} via ${meta.label}`);
     }
   }
 
@@ -1062,7 +1188,7 @@ export default function PunchClock() {
       if (!r.ok) return;
       anchorTracking(date);
       setConfirmedDays(r.confirmedDays);
-      showToast("Enligt schema ✓");
+      showToast("Bekräftad enligt schema");
     },
     undoSchema(date) {
       if (blockIfLocked(date)) return;
@@ -1130,9 +1256,9 @@ export default function PunchClock() {
       const dagar = (k: number) => `${k} ${k === 1 ? "dag" : "dagar"}`;
       const what =
         status.kind === "ok"
-          ? "✓ OK"
+          ? "OK"
           : status.kind === "absence"
-            ? `${ABSENCE_META[status.category].emoji} ${ABSENCE_META[status.category].label}`
+            ? ABSENCE_META[status.category].label
             : "Status borttagen";
       const notes: string[] = [];
       // Days off inside an absence period are part of it, so only "OK" reports them.
@@ -1150,6 +1276,7 @@ export default function PunchClock() {
     reviewMonth(month) {
       setCalendarOpen((prev) => ({ month, n: (prev?.n ?? 0) + 1 }));
       setView("calendar");
+      setNavTick((n) => n + 1);
     },
   };
 
@@ -1180,10 +1307,19 @@ export default function PunchClock() {
       });
     } else {
       setName(result.name);
-      setSchedules([periodFromWeek(result.schedule)]);
+      setSchedules([
+        result.rotation
+          ? {
+              ...periodFromWeek(result.schedule),
+              anchorMonday: result.rotation.anchorMonday,
+              rotation: { weeks: result.rotation.weeks },
+            }
+          : periodFromWeek(result.schedule),
+      ]);
       setDepartment(result.department);
+      if (result.reportingMode) setReportingMode(result.reportingMode);
       // Enligt schema users never punch, so nothing else would start the flex clock.
-      if (resolvedMode === "schedule") setTrackingStartDate((prev) => prev ?? todayStr());
+      setTrackingStartDate((prev) => prev ?? todayStr());
     }
     setOnboardingDone(true);
   }
@@ -1250,6 +1386,7 @@ export default function PunchClock() {
         reportingMode: resolvedMode,
         trackingStartDate,
         autoLunchThresholdMin,
+        minBreak,
         friskvardMinPerWeek,
         confirmedDays,
         lockedMonths,
@@ -1334,6 +1471,7 @@ export default function PunchClock() {
   const weekStartStr = ymdLocal(getWeekMonday(new Date()));
   // Flex = a fold over evaluateDay (src/lib/days.ts). Today counts once it is settled.
   // Everything the views show about a day is derived from this one context.
+  const travelEnabled = travelRules.enabled ?? (travel.length > 0 || tripPresets.length > 0);
   const flexCtx: DayContext = {
     sessions,
     absences,
@@ -1344,6 +1482,7 @@ export default function PunchClock() {
     today: todayDate,
     now: now(),
     autoLunchThresholdMin,
+    minBreak: minBreak ?? undefined,
     friskvardMinPerWeek,
     confirmedDays,
     lockedMonths,
@@ -1351,21 +1490,17 @@ export default function PunchClock() {
     flexBaseDate,
     flexAdjustments,
     // Restid: fills evaluateDay's `travel` field. Does not touch flexDelta (see travel.ts).
-    travelFor: makeTravelFor(travel, travelRules),
+    travelFor: travelEnabled ? makeTravelFor(travel, travelRules) : undefined,
   };
   const flexAll = computeFlex(flexCtx);
   const flexTotal = flexBaseMinutes + flexAll.minutes;
   const flexMonth = computeFlex(flexCtx, { from: monthStartStr, to: todayDate }).minutes;
   const flexWeek = computeFlex(flexCtx, { from: weekStartStr, to: todayDate }).minutes;
-  // "· N dagar saknas" (punch) / "· N ej bekräftade" (schedule) next to the balance.
+  // "· N ej bekräftade" next to the balance.
   const flexAttention =
-    resolvedMode === "punch"
-      ? flexAll.missingDays.length > 0
-        ? `${flexAll.missingDays.length} ${flexAll.missingDays.length === 1 ? "dag saknas" : "dagar saknas"}`
-        : null
-      : flexAll.unconfirmedDays.length > 0
-        ? `${flexAll.unconfirmedDays.length} ej ${flexAll.unconfirmedDays.length === 1 ? "bekräftad" : "bekräftade"}`
-        : null;
+    flexAll.unconfirmedDays.length > 0
+      ? `${flexAll.unconfirmedDays.length} ej ${flexAll.unconfirmedDays.length === 1 ? "bekräftad" : "bekräftade"}`
+      : null;
 
   // Today's evaluation drives "Netto arbetstid", the status chip and the "Idag" figure —
   // liveDayDelta never shows −norm for a day nothing has been worked on yet.
@@ -1414,18 +1549,9 @@ export default function PunchClock() {
     flexAll,
   });
 
-  // Schedule prompts: nudge to check in once the scheduled start has passed (punch mode
-  // only) and to check out after the scheduled end. Dismissible per day; re-evaluated by
+  // Schedule prompt: nudge to check out after the scheduled end. Dismissible per day; re-evaluated by
   // the 10 s tick.
   const nowHM = new Date().toTimeString().slice(0, 5);
-  const showStartBanner =
-    resolvedMode === "punch" &&
-    !isIn &&
-    todayCfg.active &&
-    todaySessions.length === 0 &&
-    nowHM >= todayCfg.startTime &&
-    nowHM < todayCfg.endTime &&
-    !bannerDismissed.includes(`${todayDate}:start`);
   // Sync failure banner: only when sync is actually set up, and only until the
   // user dismisses *this* failure (a newer one shows it again).
   const showSyncErrorBanner =
@@ -1455,7 +1581,7 @@ export default function PunchClock() {
   const moreSlots: MoreSlots = {
     friskvard: (
       <MoreRow
-        icon="💪"
+        icon={<Ico name="run" />}
         title="Friskvård"
         subtitle={
           friskvardMinPerWeek ? `${fmtDuration(friskvardMinPerWeek)} per vecka` : "Inte inställd"
@@ -1465,7 +1591,7 @@ export default function PunchClock() {
     ),
     excelImport: (
       <MoreRow
-        icon="📥"
+        icon={<Ico name="download" />}
         title="Importera från Excel"
         subtitle="Hämta mallen och läs in din historik"
         onClick={() =>
@@ -1477,13 +1603,15 @@ export default function PunchClock() {
     ),
     vacation: (
       <MoreRow
-        icon="🌴"
+        icon={<Ico name="plane" />}
         title="Semester"
         subtitle={vacationLine(vacationBalance(vacationState, todayDate))}
         onClick={() => setVacationSheet(true)}
       />
     ),
-    travelRules: <TravelRulesRow rules={travelRules} onChange={setTravelRules} />,
+    travelRules: (
+      <TravelRulesRow rules={travelRules} enabled={travelEnabled} onChange={setTravelRules} />
+    ),
     presets: (
       <PresetsRow
         trips={tripPresets}
@@ -1495,14 +1623,14 @@ export default function PunchClock() {
   };
   const reportSlots: ReportSlots = {
     travel: (p) =>
-      p.report.totals.travel.totalMin > 0 ? (
+      travelEnabled && p.report.totals.travel.totalMin > 0 ? (
         <TravelReportRow travel={p.report.totals.travel} />
       ) : null,
     excelExport: (p) => (
       <button
         type="button"
         onClick={() => void downloadReportXlsx(p.start, p.end)}
-        className="pc-press w-full py-4 rounded-[18px] bg-pc-surface border border-pc-line text-pc-ink font-bold text-[15px]"
+        className="pc-press w-full py-4 rounded-[14px] bg-pc-surface border border-pc-line text-pc-ink font-bold text-[15px]"
       >
         Exportera Excel
       </button>
@@ -1511,25 +1639,26 @@ export default function PunchClock() {
       <VacationCard compact state={vacationState} today={todayDate} onChange={setVacation} />
     ),
   };
-  const adjustTravelSlot: ReactNode = adjustDate ? (
-    <TravelTimeEditor
-      date={adjustDate}
-      travel={travel}
-      dayConfig={getEffectiveDayConfig(adjustDate, schedules, scheduleExceptions)}
-      rules={travelRules}
-      onChange={setTravel}
-      presets={tripPresets}
-      onSavePreset={(p) => setTripPresets((prev) => upsertPreset(prev, p))}
-      onAddExpense={(e) => setExpenses((prev) => [...prev, e])}
-      onRemoveExpense={handleDeleteExpense}
-    />
-  ) : null;
+  const adjustTravelSlot: ReactNode =
+    adjustDate && travelEnabled ? (
+      <TravelTimeEditor
+        date={adjustDate}
+        travel={travel}
+        dayConfig={getEffectiveDayConfig(adjustDate, schedules, scheduleExceptions)}
+        rules={travelRules}
+        onChange={setTravel}
+        presets={tripPresets}
+        onSavePreset={(p) => setTripPresets((prev) => upsertPreset(prev, p))}
+        onAddExpense={(e) => setExpenses((prev) => [...prev, e])}
+        onRemoveExpense={handleDeleteExpense}
+      />
+    ) : null;
 
   const banners = (
     <>
       {confirmAction && (
         <ScheduleBanner
-          emoji="🤔"
+          icon="info"
           text={`Idag är du ledig enligt schemat. Vill du checka in ändå (via ${SOURCE_META[confirmAction.source].label})?`}
           primary={{
             label: "Checka in",
@@ -1542,22 +1671,9 @@ export default function PunchClock() {
           onDismiss={() => setConfirmAction(null)}
         />
       )}
-      {!confirmAction && showStartBanner && (
-        <ScheduleBanner
-          emoji="⏰"
-          text={`Enligt schemat började du ${todayCfg.startTime}. Checka in?`}
-          primary={{ label: "Checka in nu", onClick: () => doCheckIn() }}
-          secondary={{
-            label: `Från ${todayCfg.startTime}`,
-            onClick: () =>
-              doCheckIn(undefined, new Date(`${todayDate}T${todayCfg.startTime}`).getTime()),
-          }}
-          onDismiss={() => dismissBanner("start")}
-        />
-      )}
       {!confirmAction && showEndBanner && (
         <ScheduleBanner
-          emoji="🏁"
+          icon="flag"
           text={`Din arbetsdag slutade ${todayCfg.endTime}. Dags att checka ut?`}
           primary={{ label: "Checka ut", onClick: handlePunch }}
           onDismiss={() => dismissBanner("end")}
@@ -1585,7 +1701,6 @@ export default function PunchClock() {
   return (
     <div className="fixed inset-0 bg-pc-bg font-display text-pc-ink antialiased">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         .pc-fade { animation: pcFade 0.35s cubic-bezier(0.16,1,0.3,1); }
         @keyframes pcFade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         .pc-pop { animation: pcPop 0.4s cubic-bezier(0.34,1.56,0.64,1); }
@@ -1619,11 +1734,11 @@ export default function PunchClock() {
       <div className="h-full flex">
         <aside className="hidden md:flex shrink-0 w-56 lg:w-64 h-full flex-col border-r border-pc-line bg-pc-surface px-3 pt-6 pb-4">
           <div className="flex items-center gap-3 px-2 mb-8">
-            <div className="w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center shadow-[0_4px_14px_rgb(var(--pc-orange-rgb)/0.35)]">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center">
               <ClockGlyph />
             </div>
             <div className="min-w-0">
-              <div className="text-[16px] font-extrabold leading-tight text-pc-ink">min-tid</div>
+              <div className="text-[16px] font-extrabold leading-tight text-pc-ink">{APP_NAME}</div>
               <div className="text-[11px] font-semibold text-pc-muted truncate">
                 Arbetstid och avvikelser
               </div>
@@ -1633,18 +1748,15 @@ export default function PunchClock() {
             {NAV.map((n) => (
               <SideNavItem
                 key={n.key}
-                active={view === n.key}
-                onClick={() => {
-                  setFocusExpenses(false);
-                  setView(n.key);
-                }}
+                active={activeNav === n.key}
+                onClick={() => goTo(n.key)}
                 label={n.label}
                 icon={n.icon}
               />
             ))}
           </nav>
           <div className="mt-auto px-3 text-[11px] font-semibold text-pc-muted">
-            min-tid v{__APP_VERSION__}
+            {APP_NAME} v{__APP_VERSION__}
           </div>
         </aside>
 
@@ -1656,11 +1768,11 @@ export default function PunchClock() {
           {/* Header */}
           <header className="shrink-0 px-5 md:px-0 pt-6 pb-4 flex items-center justify-between gap-3 w-full md:w-[calc(100%-4rem)] md:max-w-3xl lg:max-w-5xl md:mx-auto">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="md:hidden w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center shadow-[0_4px_14px_rgb(var(--pc-orange-rgb)/0.35)]">
+              <div className="md:hidden w-10 h-10 shrink-0 rounded-2xl bg-pc-orange flex items-center justify-center">
                 <ClockGlyph />
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-pc-muted truncate">
+                <div className="text-[12px] font-semibold text-pc-muted truncate">
                   Tidrapport{department ? ` · ${department}` : ""}
                 </div>
                 <div className="text-[17px] font-bold leading-tight text-pc-ink truncate">
@@ -1669,11 +1781,38 @@ export default function PunchClock() {
               </div>
             </div>
             <div className="shrink-0 flex items-center gap-2">
-              {isIn && (
-                <div className="shrink-0 flex items-center gap-1.5 bg-pc-orange/10 text-pc-orange-deep px-3 py-1.5 rounded-full">
-                  <span className="w-2 h-2 rounded-full bg-pc-orange animate-pulse" />
-                  <span className="text-[12px] font-bold">LIVE</span>
-                </div>
+              {syncToken && !demo ? (
+                // Doubles as "Hämta nu": a PWA has no pull-to-refresh, so this is the quick
+                // manual way to sync when web and phone differ.
+                <button
+                  type="button"
+                  onClick={() => void pullNow({ manual: true })}
+                  disabled={syncStatus === "pulling" || syncStatus === "syncing"}
+                  aria-label="Synka nu"
+                  className="shrink-0 flex items-center gap-1.5 bg-pc-orange/10 text-pc-orange-deep px-3 py-1.5 rounded-full active:scale-95 transition-transform disabled:opacity-70"
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full bg-pc-orange ${
+                      isIn || syncStatus === "pulling" || syncStatus === "syncing"
+                        ? "animate-pulse"
+                        : ""
+                    }`}
+                  />
+                  <span className="text-[12px] font-bold">
+                    {syncStatus === "pulling" || syncStatus === "syncing"
+                      ? "SYNKAR…"
+                      : isIn
+                        ? "LIVE"
+                        : "SYNKA"}
+                  </span>
+                </button>
+              ) : (
+                isIn && (
+                  <div className="shrink-0 flex items-center gap-1.5 bg-pc-orange/10 text-pc-orange-deep px-3 py-1.5 rounded-full">
+                    <span className="w-2 h-2 rounded-full bg-pc-orange animate-pulse" />
+                    <span className="text-[12px] font-bold">LIVE</span>
+                  </div>
+                )
               )}
               <ThemeToggle />
             </div>
@@ -1704,9 +1843,8 @@ export default function PunchClock() {
 
           <main ref={mainRef} className="flex-1 min-h-0 overflow-y-auto px-5 md:px-8">
             <div className="w-full md:max-w-3xl lg:max-w-5xl mx-auto">
-              {view === "today" && (
+              {shownView === "today" && (
                 <Today
-                  mode={resolvedMode}
                   today={todayDate}
                   evaluation={todayEval}
                   cfg={todayCfg}
@@ -1731,9 +1869,16 @@ export default function PunchClock() {
                   liveMs={liveMs}
                   leave={leave}
                   isLongSession={isLongSession}
-                  onPunch={handlePunch}
+                  onCheckIn={() => requestCheckIn()}
+                  onCheckOut={handleCheckOut}
                   onFixLongSession={() => setLatePunchoutOpen(true)}
                   onOpenFlex={() => setFlexBreakdownOpen(true)}
+                  travelEnabled={travelEnabled}
+                  onAddExpense={() => {
+                    setFocusExpenses(true);
+                    setView("report");
+                    setExpenseModal(true);
+                  }}
                   onShowReceipts={() => {
                     setFocusExpenses(true);
                     setView("report");
@@ -1741,7 +1886,24 @@ export default function PunchClock() {
                 />
               )}
 
-              {view === "calendar" && (
+              {shownView === "today" && calendarUnderToday && (
+                <section
+                  ref={calRef}
+                  id="kalender"
+                  aria-label="Kalender"
+                  className="scroll-mt-2 mt-8 pt-6 border-t border-pc-line"
+                >
+                  <Calendar
+                    key={calendarOpen?.n ?? 0}
+                    ctx={flexCtx}
+                    actions={actions}
+                    initialMonth={calendarOpen?.month}
+                    initialSelect={!!calendarOpen}
+                  />
+                </section>
+              )}
+
+              {shownView === "calendar" && (
                 <Calendar
                   key={calendarOpen?.n ?? 0}
                   ctx={flexCtx}
@@ -1755,6 +1917,7 @@ export default function PunchClock() {
                 <Report
                   ctx={flexCtx}
                   expenses={expenses}
+                  travel={travel}
                   name={name}
                   slots={reportSlots}
                   focusExpenses={focusExpenses}
@@ -1767,7 +1930,6 @@ export default function PunchClock() {
                 <More
                   name={name}
                   department={department}
-                  mode={resolvedMode}
                   syncToken={syncToken}
                   syncStatus={syncStatus}
                   syncedAt={syncedAt}
@@ -1782,6 +1944,8 @@ export default function PunchClock() {
                     void pullNow({ manual: true });
                   }}
                   onOpenAutomation={() => setAutomationModal(true)}
+                  breakRule={minBreak}
+                  onSetBreakRule={setMinBreak}
                 />
               )}
               <div className="h-4" />
@@ -1797,11 +1961,8 @@ export default function PunchClock() {
               {NAV.map((n) => (
                 <NavItem
                   key={n.key}
-                  active={view === n.key}
-                  onClick={() => {
-                    setFocusExpenses(false);
-                    setView(n.key);
-                  }}
+                  active={activeNav === n.key}
+                  onClick={() => goTo(n.key)}
                   label={n.label}
                   icon={n.icon}
                 />
@@ -1918,6 +2079,7 @@ export default function PunchClock() {
         cfg={getEffectiveDayConfig(adjustDate ?? todayDate, schedules, scheduleExceptions)}
         current={adjustDate ? dayAdjustments[adjustDate] : undefined}
         hasSessions={adjustDate ? sessionsOn(sessions, adjustDate).length > 0 : false}
+        punched={adjustDate ? punchedDay(sessionsOn(sessions, adjustDate)) : null}
         preview={(adj) =>
           evaluateDay(
             adj.date,
@@ -1934,15 +2096,9 @@ export default function PunchClock() {
       <ScheduleEditorModal
         open={scheduleModal}
         schedules={schedules}
-        reportingMode={reportingMode}
         onClose={() => setScheduleModal(false)}
-        onSave={(next, mode) => {
+        onSave={(next) => {
           setSchedules(next);
-          if (mode) {
-            setReportingMode(mode);
-            // Schedule-mode users never punch: anchor the flex start so days start counting.
-            if (mode === "schedule") anchorTracking(todayDate);
-          }
           setScheduleModal(false);
         }}
       />
@@ -2034,6 +2190,25 @@ export default function PunchClock() {
         onAddAdjustment={addFlexAdjustment}
         onDeleteAdjustment={deleteFlexAdjustment}
       />
+
+      {startPrompt && (
+        <StartTimeModal
+          check={startPrompt.check}
+          nowMs={now()}
+          onCancel={() => setStartPrompt(null)}
+          onChoose={handleStartChoice}
+        />
+      )}
+
+      {whenStartedOpen && (
+        <WhenStartedModal
+          date={todayDate}
+          scheduledStart={todayCfg.active ? todayCfg.startTime : null}
+          nowMs={now()}
+          onCancel={() => setWhenStartedOpen(false)}
+          onChoose={handleWhenStarted}
+        />
+      )}
 
       {latePunchoutOpen && activeSession && (
         <LatePunchoutModal
@@ -2129,15 +2304,17 @@ function SyncErrorBanner({
   return (
     <div
       role="alert"
-      className="rounded-[18px] px-4 py-3 pc-pop"
+      className="rounded-[14px] px-4 py-3 pc-pop"
       style={{
         background: "var(--pc-danger-bg)",
         border: "1.5px solid var(--pc-danger-line)",
-        boxShadow: "0 4px 16px rgba(220,38,38,0.10)",
+        boxShadow: "none",
       }}
     >
       <div className="flex items-start gap-3">
-        <span className="text-[18px] leading-none mt-0.5 shrink-0">⚠️</span>
+        <span className="text-[18px] leading-none mt-0.5 shrink-0 text-red-600">
+          <Ico name="alert" />
+        </span>
         <div className="flex-1 min-w-0">
           <div
             className="text-[13px] font-extrabold leading-tight"
@@ -2199,7 +2376,7 @@ function ShortSessionWarning({
       onClick={onCancel}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -2237,7 +2414,7 @@ function ShortSessionWarning({
           </button>
           <button
             onClick={onStop}
-            className="pc-press py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px] shadow-[0_8px_20px_-8px_rgb(var(--pc-orange-rgb)/0.6)]"
+            className="pc-press py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px]"
           >
             Stoppa klockan
           </button>

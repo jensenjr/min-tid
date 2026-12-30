@@ -51,6 +51,7 @@ export interface SyncState {
   trackingStartDate?: string;
   scheduleExceptions?: unknown;
   autoLunchThresholdMin?: unknown; // minutes; one session longer than this gets the schedule lunch
+  minBreak?: unknown; // break rule ({ afterMin, minMin, earliestMin? }) or null = off
   friskvardMinPerWeek?: number; // weekly friskvård minutes
   confirmedDays?: unknown; // Record<YYYY-MM-DD, true>
   lockedMonths?: unknown; // Record<YYYY-MM, { at, by }>

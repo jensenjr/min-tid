@@ -12,16 +12,18 @@
 // against WiFi flapping / double scans).
 
 export type PunchAction = "in" | "out" | "toggle";
+import type { IconName } from "../components/icons";
+
 export type ActionSource = "qr" | "nfc" | "wifi" | "shortcut" | "link";
 
 export type ParsedAction = { action: PunchAction; source: ActionSource };
 
-export const SOURCE_META: Record<ActionSource, { label: string; emoji: string }> = {
-  qr: { label: "QR-kod", emoji: "📷" },
-  nfc: { label: "NFC-tagg", emoji: "🏷️" },
-  wifi: { label: "WiFi", emoji: "📶" },
-  shortcut: { label: "Genväg", emoji: "⚡" },
-  link: { label: "Länk", emoji: "🔗" },
+export const SOURCE_META: Record<ActionSource, { label: string; icon: IconName }> = {
+  qr: { label: "QR-kod", icon: "qr" },
+  nfc: { label: "NFC-tagg", icon: "nfc" },
+  wifi: { label: "WiFi", icon: "wifi" },
+  shortcut: { label: "Genväg", icon: "bolt" },
+  link: { label: "Länk", icon: "link" },
 };
 
 const ACTIONS: PunchAction[] = ["in", "out", "toggle"];

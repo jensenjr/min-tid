@@ -1,5 +1,6 @@
 // Day-related presentational pieces: the status chip and the schedule nudge banner.
 import type { DayStatus } from "../lib/days";
+import { Ico, type IconName } from "./icons";
 
 const STATUS_STYLE: Record<DayStatus, { label: string; cls: string }> = {
   reported: { label: "Registrerad", cls: "bg-green-50 text-green-700" },
@@ -24,22 +25,24 @@ export function StatusChip({ status, label }: { status: DayStatus; label?: strin
 
 // Inline nudge card on the Today view, driven by today's schedule.
 export function ScheduleBanner({
-  emoji,
+  icon,
   text,
   primary,
   secondary,
   onDismiss,
 }: {
-  emoji: string;
+  icon: IconName;
   text: string;
   primary: { label: string; onClick: () => void };
   secondary?: { label: string; onClick: () => void };
   onDismiss: () => void;
 }) {
   return (
-    <div className="mt-4 bg-pc-surface border border-pc-orange/30 rounded-[20px] p-4 pc-pop shadow-[0_4px_16px_rgb(var(--pc-orange-rgb)/0.12)]">
+    <div className="mt-4 bg-pc-surface border border-pc-orange/30 rounded-[16px] p-4 pc-pop">
       <div className="flex items-start gap-3">
-        <span className="text-[20px] leading-none mt-0.5">{emoji}</span>
+        <span className="text-[20px] leading-none mt-0.5 text-pc-orange-deep">
+          <Ico name={icon} />
+        </span>
         <div className="flex-1 text-[13px] font-semibold text-pc-ink leading-snug">{text}</div>
         <button
           onClick={onDismiss}
@@ -63,7 +66,7 @@ export function ScheduleBanner({
           onClick={primary.onClick}
           className="pc-press py-2.5 rounded-[14px] text-white font-bold text-[13px]"
           style={{
-            background: "linear-gradient(135deg, var(--pc-orange) 0%, var(--pc-orange-end) 100%)",
+            background: "var(--pc-orange)",
           }}
         >
           {primary.label}

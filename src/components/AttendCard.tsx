@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { hmLocal } from "../lib/dates";
 import type { AttendSummary } from "../lib/attend";
-import { fmtDateShort, fmtDur, monthName } from "../lib/format";
+import { fmtDateShort, fmtDur, monthName, weekLabel } from "../lib/format";
 import type { DayActions } from "../views/types";
 import { Card } from "./ui";
+import { Ico } from "./icons";
 
 /** How many days are shown before "Visa alla (N)". */
 export const ATTEND_VISIBLE_DAYS = 5;
@@ -37,7 +38,7 @@ export default function AttendCard({
       <Card className="!p-4">
         <div className="flex items-center gap-3">
           <span className="w-8 h-8 rounded-full bg-green-50 text-green-600 flex items-center justify-center text-[16px] font-extrabold">
-            ✓
+            <Ico name="check" />
           </span>
           <div>
             <div className="text-[14px] font-extrabold">Allt är åtgärdat</div>
@@ -67,15 +68,13 @@ export default function AttendCard({
   return (
     <Card>
       <div className="flex items-baseline justify-between mb-3">
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-pc-muted">
-          Att åtgärda
-        </div>
+        <div className="text-[12px] font-semibold text-pc-muted">Att åtgärda</div>
         <div className="text-[12px] font-bold text-pc-orange-deep">{summary.total}</div>
       </div>
 
       <div className="space-y-3">
         {monthPrompt && (
-          <div className="rounded-[18px] bg-pc-peach p-4">
+          <div className="rounded-[14px] bg-pc-peach p-4">
             <div className="text-[15px] font-extrabold">
               Bekräfta {monthName(monthPrompt.month)}
             </div>
@@ -105,9 +104,9 @@ export default function AttendCard({
         )}
 
         {longSessions.map(({ session, elapsedMin }) => (
-          <div key={session.id} className="rounded-[18px] bg-amber-50 border border-amber-200 p-4">
+          <div key={session.id} className="rounded-[14px] bg-amber-50 border border-amber-200 p-4">
             <div className="text-[13px] font-bold text-amber-800 leading-snug">
-              ⏰ Långt pass ({fmtDur(elapsedMin)}). Glömde du checka ut?
+              <Ico name="alarm" /> Långt pass ({fmtDur(elapsedMin)}). Glömde du checka ut?
             </div>
             <button
               onClick={onFixLongSession}
@@ -121,7 +120,7 @@ export default function AttendCard({
         {overlaps.map(({ date, sessions }) => (
           <div key={date} className="rounded-[18px] bg-amber-50 border border-amber-200 p-4">
             <div className="text-[13px] font-bold text-amber-800 leading-snug">
-              ⚠️ Överlappande tid {fmtDateShort(date)}
+              <Ico name="alert" /> Överlappande tid {fmtDateShort(date)}
             </div>
             <div className="text-[12px] text-amber-700 font-medium mt-0.5">
               Tiden räknas bara en gång. Ändra eller ta bort det pass som är fel.
@@ -144,14 +143,15 @@ export default function AttendCard({
           <div>
             <div className="text-[14px] font-extrabold">{dayTitle}</div>
             <div className="text-[12px] text-pc-muted font-medium mb-2 leading-snug">{dayHint}</div>
-            <div className="rounded-[18px] border border-pc-line overflow-hidden">
+            <div>
               {visible.map((d) => (
-                <div key={d} className="px-2.5 py-3 border-t border-pc-line first:border-t-0">
+                <div key={d} className="py-3 border-t border-pc-line first:border-t-0">
                   <div className="flex items-center gap-2 mb-2">
                     <span
                       className={`w-2.5 h-2.5 rounded-full shrink-0 ${summary.dayKind === "punch" ? "bg-red-400" : "bg-gray-300"}`}
                     />
                     <span className="text-[13px] font-bold capitalize">{fmtDateShort(d)}</span>
+                    <span className="text-[12px] text-pc-muted font-medium">{weekLabel(d)}</span>
                   </div>
                   <div className="flex gap-1.5">
                     <button onClick={() => actions.enligtSchema(d)} className={quickBtn}>
@@ -179,9 +179,10 @@ export default function AttendCard({
         )}
 
         {receipts.length > 0 && (
-          <div className="rounded-[18px] bg-amber-50 border border-amber-200 p-4">
+          <div className="rounded-[14px] bg-amber-50 border border-amber-200 p-4">
             <div className="text-[13px] font-bold text-amber-800 leading-snug">
-              🧾 {receipts.length} {receipts.length === 1 ? "kvitto" : "kvitton"} att bifoga
+              <Ico name="receipt" /> {receipts.length}{" "}
+              {receipts.length === 1 ? "kvitto" : "kvitton"} att bifoga
             </div>
             <div className="text-[12px] text-amber-700 font-medium mt-0.5">
               Bifoga kvittona när du skickar in rapporten.

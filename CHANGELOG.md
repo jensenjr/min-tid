@@ -13,17 +13,117 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
-## [1.4.0] — 2026-12-22
+## [1.13.0] — 2026-12-30
+
+`test` and `main` are joined: `main` gets everything up to 1.12.0, and the saved trips and recurring expenses that until now existed only on `main` (released there as 1.3.0) are kept.
+
+- **Resmål och återkommande utgifter.** Save trips you make often (one tap adds travel time and mileage) and recurring expenses (just pick the date), under Mer → Resmål och återkommande utgifter.
+
+## [1.12.0] — 2026-12-30
+
+### Changed
+
+- From 2027-01-01 Swedish public holidays, Midsummer Eve, Christmas Eve and New Year's Eve are days off, whatever the week schedule says: no time is asked for, no vacation day is used, and work on such a day counts as plus flex. Earlier dates are calculated as before.
+
+## [1.11.0] — 2026-12-22
 
 - **Synken skriver inte längre över nyare tider.** Att bara öppna appen räknades som en ändring, så en enhet med gammal data kunde återöppna pass som stämplats ut på en annan enhet. Nu vinner den sida som faktiskt ändrat något, och servern nekar en uppladdning som bygger på en gammal version.
 - **Överlappande tid.** Samma tid räknas bara en gång i flexen. Det går inte att lägga till eller ändra ett pass så att det krockar, och dagar som redan krockar visas under **Att åtgärda**.
 - **Friskvård per vecka.** Ställ in tiden under Mer → **Friskvård**. Den täcker tid som saknas mot schemat på dagar du jobbat, och ger aldrig plusflex. Friskvård som lagts in som frånvaro kan inte heller ge plusflex längre.
 
-## [1.3.0] — 2026-12-17
+## [1.10.2] — 2026-12-08
 
-- **Resmål.** Spara en resa du gör ofta (namn, från/till-tid, km och en anteckning, t.ex. bilen) och lägg till den på en dag med ett tryck i Restid ("Justera dag"). Har resmålet km läggs milersättningen till automatiskt, och tas bort om du tar bort resan. Spara direkt när du lägger in en resa med **Spara som resmål**, eller skapa ett under Mer → **Resmål och återkommande utgifter**.
-- **Återkommande utgifter.** Spara ett utlägg (typ, belopp eller km, kvitto, anteckning). I **Lägg till utlägg** fyller ett tryck i allt, och du väljer bara datum. Bockas **Spara som återkommande utgift** när du lägger in ett utlägg skapas genvägen samtidigt.
-- Det är genvägar, inte scheman: inget läggs in av sig självt. Genvägarna synkas krypterat mellan enheterna.
+### Changed
+
+- The text export (Rapport → Dela / Kopiera text) lists trips under their own heading **Resor** (date, times, destination, duration, then the travel-time summary), separate from **Utlägg**, so each can be used on its own as the basis for a travel expense claim.
+
+## [1.10.1] — 2026-12-08
+
+### Changed
+
+- The pill at the top right (LIVE / SYNKA) is now a button that syncs on tap, the same as "Hämta nu" in settings. Gives installed PWAs, which have no pull-to-refresh, a quick manual sync.
+
+## [1.10.0] — 2026-12-07
+
+- **Tre knappar på Idag.** Valet mellan Stämplare och Justerare är borta. Idag har alltid **Stämpla in · Enligt schema · Stämpla ut** bredvid varandra, med dagens schema, status och den löpande klockan ovanför. "Hur vill du rapportera?" (onboarding) och Mer → "Hur du rapporterar" är borttagna; alla får samma läge (`reportingMode` "schedule", dagar utan registrering är obekräftade i stället för saknade). **OBS:** den som tidigare var Stämplare får sina oregistrerade dagar räknade enligt schema i stället för som flexminus, och påminnelsen "Enligt schemat började du … checka in?" är borttagen. `reportStyle.ts` (`todayLayout`, `REPORT_STYLES`) är borttagen.
+- **Stämpla ut utan att ha stämplat in** frågar **När började du?** (`WhenStartedModal`): schemats start är förvald, eller **Annan tid** med klockan. Passet blir start → nu. Ersätter "Glömde checka in" / "Stämpla ut nu" (`DayActions.forgotCheckIn` borttagen; `forgotIn.ts` har nu `sessionUntilNow` och `timeOnDate`).
+- **Flexibel starttid är fast en timme.** Onboarding-steget och Mer-raden är borttagna, `AppState.startFlexMin` och dess synk likaså. Den som vill ändra det kan göra det per enhet med en dold länk: `?startflex=30` (minuter), `?startflex=0` (fråga aldrig) eller `?startflex=default`; värdet sparas i `localStorage["min-tid-startflex"]` (aldrig synkat) och tas bort ur adressraden (`consumeStartFlexFromUrl`).
+- **Frånvaron "Flex" heter nu "Flex ledig".** Den tas från flexsaldot och kan vara en hel eller halv dag (25/50/75 % eller timmar), så du kan till exempel ta VAB en halv dag och flex ledig en halv dag. Excel-mallen behåller namnet "Flex".
+- Manualen och skärmbilderna uppdaterade (ny bild "När började du?").
+
+## [1.9.1] — 2026-12-04
+
+- **Justera dag utgår från dina stämplingar.** Har dagen stämplingar föreslog Justera dag schemats start och slut, så att spara (för att lägga till en lunch) skrev över dina riktiga tider. Nu fylls start och slut i från stämplingarna, och rasten från registrerad rast eller tiden du var utstämplad mellan passen. Bara en ny lunch behöver läggas till under Rast. En tidigare sparad justering går före stämplingarna som förut. Pågår ett pass, eller går dagen över midnatt, hämtas bara starten.
+
+## [1.9.0] — 2026-12-02
+
+- **Användarmanual på GitHub Pages.** `docs/guide/index.html` är en manual på svenska med skärmbilder: kom igång, Idag, Kalender, Rapport, utlägg och restid, hur flexen räknas, Mer, synk och vanliga frågor. Bilderna tas av `npm run guide:shots` (appens demoläge, fast datum) och manualen byggs och publiceras av `.github/workflows/guide.yml` vid varje ändring i `src/` eller manualen. Namn och version fylls i vid bygget (`__APP_NAME__`, `__APP_VERSION__`). `guide.test.ts` kräver att manualen granskats för aktuell version (`guide-reviewed`).
+
+## [1.8.0] — 2026-12-02
+
+- **Varannan vecka direkt i onboarding.** Steget "Din arbetsvecka" har nu samma väljare som schemaredigeraren: antal veckor 1–8, flikar per vecka, "Kopiera vecka 1 till alla" och "Den här veckan är vecka N".
+- **Utlägg och restid från Idag.** Ny knapp **Lägg till utlägg** på Idag öppnar Rapport och formuläret direkt. Är Restid aktiverad finns även **Lägg till restid** (öppnar Justera dag där resorna fylls i).
+- **Restid är valfri.** Mer → Restid har en kryssruta **Aktivera restid** (av som standard för nya användare; användare som redan har restider behåller den på). Avstängd syns inga restider i Justera dag eller rapporten och de påverkar inte flexen. Rutan förklarar att du ska läsa på om hur restid räknas hos din arbetsgivare innan du använder den.
+
+## [1.7.1] — 2026-12-02
+
+- **Ikoner på Hur vill du rapportera?** Valen Stämplare och Justerare visade ikonnamnen som text ("stopwatch", "calendarCheck") i stället för ikoner, både i onboarding och under Mer → Hur du rapporterar. De visas nu som riktiga ikoner.
+
+## [1.7.0] — 2026-12-01
+
+- **Glömde checka in.** På Idag, när du inte checkat in och dagen är en schemadag utan något registrerat, finns en liten knapp **Glömde checka in – checka ut nu (från 08:00)**. Den skapar ett pass från schemats starttid till nu, så du slipper öppna Justera dag när du bara ska gå. Lunch- och rastreglerna gäller som vanligt. **Justerare** får samma sak som en liten knapp **Stämpla ut nu** under Enligt schema: du börjar enligt schema, går tidigare eller jobbar över och slipper skriva in tider, flexen följer utstämplingen. Knapparna är avstängda i en låst månad, och är passet kortare än 5 minuter säger appen att det är för tidigt.
+
+## [1.6.1] — 2026-12-01
+
+- Intern uppstädning av Flexibel starttid (ingen ändring i beteende eller text): incheckning via knapp och URL-åtgärd delar nu en funktion för att checka in, notera och visa toast, och tid-/datumtolkningen återanvänder `parseHm`, `isYmd` och `hmLocal`.
+
+## [1.6.0] — 2026-12-01
+
+- **Flexibel starttid.** Ny inställning i Mer → "Flexibel starttid" (och ett steg i onboarding, "Hur flexibel är din starttid?"): Fråga aldrig, ±15 min, ±30 min, ±1 timme eller ±2 timmar runt schemats start. Checkar du in inom fönstret stämplas du in direkt. Checkar du in tidigare eller senare (klockan 13 på ett 08–17-schema) frågar appen "Ditt schema börjar 08:00 och klockan är 13:00. Stämmer det, eller vill du sätta starttid?" med valen Stämpla in nu, Stämpla in enligt schema (vid sen incheckning), Sätt starttid (egen tid, inte i framtiden) och Avbryt.
+- Frågan ställs bara vid **första incheckningen en schemalagd dag**: har du redan ett pass idag (efter lunchen) eller är dagen ledig frågar appen inte. Gäller även QR-, NFC- och WiFi-incheckning (`?action=in`), som då väntar på ditt val.
+- Nya användare får ±1 timme förvalt i onboarding; befintliga användare får **Fråga aldrig**, så inget beteende ändras av uppdateringen. Inställningen sparas och synkas (`startFlexMin`, lokal vinner) och påverkar inte flexberäkningen, bara vilken starttid passet får.
+
+## [1.5.10] — 2026-12-01
+
+- **Valfritt lösenord framför hela appen.** Sätt `ACCESS_PASSWORD` (minst 8 tecken) på servern så möts alla besökare av en lösenordssida innan appen, dess filer eller `/api` släpps fram. Rätt lösenord ger webbläsaren en signerad kaka (HttpOnly, Secure, SameSite=Lax) i `ACCESS_DAYS` dagar (standard 90). Tre fel i rad spärrar klientens IP-adress i 10 min, sedan 30 min, 1 h, 2 h och så vidare upp till 24 h; ett dygn utan fel nollställer trappan. Byter du lösenordet loggas alla enheter ut. QR-/NFC-länkar (`?action=…`) fortsätter efter lösenordet. Manifest, ikoner och `/api/health` är öppna (PWA-installation och hälsokontroll). Utan variabeln är appen öppen som förut. `/__access/logout` glömmer den aktuella webbläsaren.
+- Har kakan gått ut när appen redan är öppen säger synkbannern "Appen är låst igen – ladda om sidan" i stället för att be dig logga in på synkkontot.
+- **Välj ligger nu i kalendern.** Knappen **Välj dagar eller period** sitter överst i kalenderkortet i stället för uppe vid Månad/Lista, så det syns att den hör till kalendern och att man kan markera flera dagar eller en hel period.
+- **Shift + klick väljer en period.** Klicka på första dagen, håll Shift och klicka på sista (i månadsvyn och i listan, även över månadsskiften). Shift + klick igen från samma dag byter ut perioden i stället för att lägga till. Låsta dagar hoppas över.
+- **Periodfältet.** Rutan med statusknapparna visar nu det du valt som datum – datum ("4 nov – 6 nov, 10 nov") och går att skriva i: `4/11–6/11, 10 nov`, `2026-11-04 – 2026-11-06`, `4–6 november`, flera perioder åtskilda med komma. Kalendern följer med medan du skriver och hoppar till rätt månad. Förstår appen inte texten ändras ingenting, och den säger varför. **Fyll period** visas bara när det finns luckor att fylla.
+
+## [1.5.0] — 2026-12-01
+
+Ett visuellt omtag av den befintliga layouten: samma skärmar, men renare och mer egen.
+
+- **Ikoner i stället för emoji.** Alla emoji i gränssnittet (drygt 100 i 30 varianter) är ersatta av ett ikonpaket, Tabler Icons (`@tabler/icons-react`, MIT), som ritas likadant på alla enheter och tar färgtemat. Ett test (`noEmoji.test.ts`) stoppar nya emoji i källkoden. Delningstexten för rapporten har inga emoji längre ("Period:", "Obs:").
+- **Nytt typsnitt: Familjen Grotesk** (Stockholmsbyrån Familjen, fri licens) ersätter Inter. Ligger i appen via Fontsource, inget hämtas från Google. Siffrorna är lika breda, så tider och saldon hoppar inte.
+- **Lugnare lådor.** Inga färgade glödskuggor eller gradienter på knappar, mindre hörnradier, inga versaler med spärrning i rubriker. Kort används för det man trycker på; statiska värden (Idag/Veckan/Månaden, Netto arbetstid) står utan egna lådor, och dagarna i Att åtgärda ligger inte längre i en ram i kortet.
+- **Röda dagar i kalendern.** Söndagar och svenska helgdagar (påsk, Kristi himmelsfärd, midsommar, alla helgons dag, jul m.fl., `src/lib/holidays.ts`) visas i rött; julafton, midsommarafton, påskafton och nyårsafton har namn men är inte röda. På dator står namnet i rutan, i listan bredvid datumet och i dagkortet. Bara visning: en röd dag ändrar inte normen eller flexen.
+- **Veckonummer.** Kalendern har en veckokolumn som i en almanacka, listan grupperas per vecka, och datum visar "vecka 49" eller "v. 49" där det får plats (Idag, dagkortet, Att åtgärda).
+- **"Avsluta dag"** står som en liten rad ovanför Enligt schema-knappen på Idag, så det syns att knappen bekräftar hela dagen.
+- **Kalendern under Idag** på dator och stora telefoner (från 768 px bredd eller 860 px höjd): ett och samma flöde, och Kalender i menyn scrollar dit. Menyn markerar den del du tittar på. Mindre telefoner har kvar två flikar.
+
+## [1.4.0] — 2026-11-19
+
+- **Rastregel** (Mer → Frånvaroregler, av som standard): kräv en rast på minst 30 min per 5 h arbete i följd. Stämplar du ut innan du arbetat 3 h räknas det inte som rasten, bara som flex. Är rasten för kort fylls den upp, saknas den dras hela. Korta pauser räknas inte ihop. Alla tre värden går att ändra. Synkas mellan enheter; ett lokalt val (även "av") vinner vid sammanslagning.
+- The product name is configurable (`VITE_APP_NAME` for the client, `APP_NAME` for the server) so derived products can merge min-tid without code changes. Default unchanged. The "nyare version" sync message no longer names the app.
+
+## [1.3.0] — 2026-11-04
+
+- **Stämplare eller Justerare.** Välj hur du huvudsakligen rapporterar, i onboardingen och under Mer → **Hur du rapporterar**. Stämplare checkar in och ut och får exakta minuter. Justerare följer schemat och anger bara avvikelser. Valet gäller direkt och ändrar inte hur flexen räknas.
+- **Startsidan följer valet.** Stämplare får den stora in/ut-knappen och en mindre knapp **Inga avvikelser – enligt schema** under den. Justerare får den stora **Enligt schema**-knappen och en mindre **Checka in** bredvid. Pågående pass visar alltid klockan, så du kan checka ut.
+- **Schema** under Mer handlar nu bara om arbetstider, rotation och perioder. Att byta stil skapar inte längre en ny schemaperiod.
+
+## [1.2.1] — 2026-11-02
+
+Högre säkerhetsnivå. Inget ändras i hur appen räknar eller vad den sparar.
+
+- **Inga anrop till Google.** Typsnittet Inter ligger nu i appen i stället för att hämtas från Google Fonts, så användarnas IP-adresser skickas inte längre till Google.
+- **Spärr mot gissning.** Efter fem misslyckade inloggningar på samma användarnamn (eller 30 från samma IP-adress) inom 15 minuter spärras inloggningen i 15 minuter. En SMS-kod slutar gälla efter fem felaktiga försök.
+- **Säkerhetsheaders.** Servern skickar Content-Security-Policy (bara egna filer, plus temaskriptet via sin hash), HSTS, skydd mot inbäddning i andra sidor, `nosniff`, `Referrer-Policy: no-referrer` och `Permissions-Policy`. `X-Powered-By` är borttagen.
+- **Servern körs inte som root.** Containern lämnar över datakatalogen till användaren `node` och kör servern som den (`server/docker-entrypoint.sh`).
+- **Egen supportadress.** "Skicka fellogg" går till `VITE_SUPPORT_EMAIL` om den sätts vid bygget, annars som förut.
+- Länken till ändringsloggen i Om appen pekar nu på `main`.
 
 ## [1.2.0] — 2026-11-02
 
@@ -35,7 +135,7 @@ _Nothing yet._
 
 ## [1.1.0] — 2026-11-02
 
-- Sidans titel (flikrubrik, delningslänkar, hemskärmsnamn) är nu "min-tid – arbetstid och avvikelser" i stället för "Tidrapport – Dalslands Sparbank".
+- Sidans titel (flikrubrik, delningslänkar, hemskärmsnamn) är nu "min-tid – arbetstid och avvikelser" i stället för den gamla titeln.
 - **Mörkt läge.** Appen följer enhetens ljusa/mörka läge (även när det byts medan appen är öppen). Under Mer → Utseende kan du i stället välja Ljust eller Mörkt.
 - **Färgteman.** Välj accentfärg under Mer → Utseende: Orange, Hav, Skog, Ljung eller Hallon. Valet gäller bara enheten.
 - **Nytt i versionen.** Mer → Om appen visar två–tre rader om vad som är nytt i varje version sedan 1.0, och länkar till hela ändringsloggen.
@@ -412,9 +512,24 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.3.0...HEAD
-[1.4.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.4.0
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/jensenjr/min-tid/compare/v1.12.0...v1.13.0
+[1.12.0]: https://github.com/jensenjr/min-tid/compare/v1.11.0...v1.12.0
+[1.11.0]: https://github.com/jensenjr/min-tid/compare/v1.10.2...v1.11.0
+[1.10.2]: https://github.com/jensenjr/min-tid/compare/v1.10.1...v1.10.2
+[1.10.1]: https://github.com/jensenjr/min-tid/compare/v1.10.0...v1.10.1
+[1.9.1]: https://github.com/jensenjr/min-tid/compare/v1.9.0...v1.9.1
+[1.9.0]: https://github.com/jensenjr/min-tid/compare/v1.8.0...v1.9.0
+[1.8.0]: https://github.com/jensenjr/min-tid/compare/v1.7.1...v1.8.0
+[1.7.1]: https://github.com/jensenjr/min-tid/compare/v1.7.0...v1.7.1
+[1.7.0]: https://github.com/jensenjr/min-tid/compare/v1.6.1...v1.7.0
+[1.6.1]: https://github.com/jensenjr/min-tid/compare/v1.6.0...v1.6.1
+[1.6.0]: https://github.com/jensenjr/min-tid/compare/v1.5.10...v1.6.0
+[1.5.10]: https://github.com/jensenjr/min-tid/compare/v1.5.0...v1.5.10
+[1.5.0]: https://github.com/jensenjr/min-tid/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/jensenjr/min-tid/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.3.0
+[1.2.1]: https://github.com/jensenjr/min-tid/releases/tag/v1.2.1
 [1.2.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.2.0
 [1.1.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.1.0
 [1.0.0]: https://github.com/jensenjr/min-tid/releases/tag/v1.0.0

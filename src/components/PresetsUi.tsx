@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { EXPENSE_META, type ExpenseCategory } from "./ExpenseModal";
 import TimeField from "./TimeField";
+import { Ico } from "./icons";
 import { Label, MoreRow, Sheet } from "./ui";
 import {
   expensePresetLine,
@@ -256,7 +257,7 @@ export function PresetsRow({
   return (
     <>
       <MoreRow
-        icon="⭐"
+        icon={<Ico name="flag" />}
         title="Resmål och återkommande utgifter"
         subtitle={
           count === 0

@@ -100,7 +100,7 @@ export default function LatePunchoutModal({
       onClick={onCancel}
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -144,7 +144,7 @@ export default function LatePunchoutModal({
                 <button
                   onClick={() => onSave(scheduledEndMs)}
                   className="pc-press w-full mb-3 py-4 rounded-[16px] bg-pc-orange text-white font-bold text-[15px]"
-                  style={{ boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)" }}
+                  style={{ boxShadow: "none" }}
                 >
                   <div>Stämpla ut enligt schema (kl. {fmtTime(scheduledEndMs)})</div>
                   <div className="text-[12px] font-semibold opacity-90 mt-0.5">
@@ -167,7 +167,7 @@ export default function LatePunchoutModal({
                 scheduledEndMs > activeSession.checkIn &&
                 scheduledEndMs <= nowMs
                   ? undefined
-                  : { boxShadow: "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)" }
+                  : { boxShadow: "none" }
               }
             >
               Stämpla ut nu (kl. {fmtTime(nowMs)})
@@ -187,9 +187,7 @@ export default function LatePunchoutModal({
           </>
         ) : (
           <>
-            <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-              Sluttid
-            </div>
+            <div className="text-[12px] font-semibold text-pc-muted mb-2">Sluttid</div>
             <div className="grid grid-cols-2 gap-2" style={{ marginBottom: "10px" }}>
               <input
                 type="date"
@@ -212,9 +210,7 @@ export default function LatePunchoutModal({
             </div>
 
             <div className="bg-pc-apricot rounded-2xl px-4 py-3 mb-3">
-              <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-1">
-                Passlängd
-              </div>
+              <div className="text-[12px] font-semibold text-pc-muted mb-1">Passlängd</div>
               <div
                 className={`text-[20px] font-extrabold tabular-nums tracking-tight ${customValid ? "text-pc-orange-deep" : "text-red-500"}`}
               >
@@ -247,9 +243,7 @@ export default function LatePunchoutModal({
                 style={{
                   background: customValid ? "var(--pc-orange)" : "var(--pc-line-2)",
                   color: customValid ? "white" : "var(--pc-sand)",
-                  boxShadow: customValid
-                    ? "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)"
-                    : "none",
+                  boxShadow: customValid ? "none" : "none",
                 }}
               >
                 Spara

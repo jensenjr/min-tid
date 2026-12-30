@@ -12,6 +12,7 @@ import {
   type SyncState,
 } from "../lib/sync";
 import RecoveryKeySheet from "./RecoveryKeySheet";
+import { Ico } from "./icons";
 
 type Tab = "create" | "restore";
 /**
@@ -240,7 +241,7 @@ export default function SyncModal({
     color: disabled ? "var(--pc-sand)" : "white",
     fontWeight: 700,
     fontSize: "14px",
-    boxShadow: disabled ? "none" : "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)",
+    boxShadow: disabled ? "none" : "none",
   });
 
   const secondaryBtn: React.CSSProperties = {
@@ -254,9 +255,7 @@ export default function SyncModal({
   };
 
   const label = (text: string) => (
-    <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-      {text}
-    </div>
+    <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">{text}</div>
   );
 
   const errorLine = err && <div className="text-red-600 text-[13px] mb-3 font-semibold">{err}</div>;
@@ -302,7 +301,9 @@ export default function SyncModal({
         className="w-full px-4 py-3 flex items-center gap-2 text-left"
         aria-expanded={showExplainer}
       >
-        <span className="text-[16px]">🔒</span>
+        <span className="text-[16px]">
+          <Ico name="lock" />
+        </span>
         <span className="flex-1 text-[13px] font-extrabold" style={{ color: "var(--pc-ok)" }}>
           Krypterad på enheten · AES-256
         </span>
@@ -349,7 +350,7 @@ export default function SyncModal({
       case "phone":
         return (
           <>
-            <div className="font-extrabold text-[18px] mb-1">📱 Återställ med SMS</div>
+            <div className="font-extrabold text-[18px] mb-1">Återställ med SMS</div>
             <p className="text-[13px] text-(--pc-taupe) mb-2 leading-relaxed">
               Ange mobilnumret du kopplat till kontot så skickar vi en verifieringskod.
             </p>
@@ -422,7 +423,7 @@ export default function SyncModal({
       case "key":
         return (
           <>
-            <div className="font-extrabold text-[18px] mb-1">🔑 Lås upp dina data</div>
+            <div className="font-extrabold text-[18px] mb-1">Lås upp dina data</div>
             <p className="text-[13px] text-(--pc-taupe) mb-4 leading-relaxed">
               Kontot <span className="font-bold text-(--pc-orange)">@{session?.username}</span> är
               återställt. Ange din återställningsnyckel (24 tecken) för att låsa upp datan i molnet.
@@ -559,7 +560,7 @@ export default function SyncModal({
           onClick={handleClose}
         >
           <div
-            className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 overflow-y-auto"
+            className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
             style={{
               paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
               animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -570,7 +571,7 @@ export default function SyncModal({
             <div className="w-10 h-1 bg-(--pc-line) rounded-full mx-auto md:hidden mb-5" />
 
             <div className="font-extrabold text-[22px] tracking-tight mb-1">
-              {mode === "relogin" ? "🔑 Logga in igen" : "☁️ Synkronisering"}
+              {mode === "relogin" ? "Logga in igen" : "Synkronisering"}
             </div>
             <div className="text-[13px] text-(--pc-taupe) mb-4 leading-relaxed">
               {mode === "relogin"
@@ -705,7 +706,7 @@ export default function SyncModal({
                       }}
                       className="text-[13px] font-bold text-(--pc-orange) underline"
                     >
-                      📱 Återställ med mobilnummer
+                      <Ico name="mobile" /> Återställ med mobilnummer
                     </button>
                     {mode === "relogin" && (
                       <div className="text-[11px] text-(--pc-taupe) mt-3">

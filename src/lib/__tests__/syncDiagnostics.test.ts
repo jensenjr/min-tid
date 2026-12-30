@@ -25,6 +25,14 @@ describe("explainSyncError — encrypted sync", () => {
     expect(e.fixes.join(" ")).toMatch(/lokala data ligger kvar/i);
   });
 
+  it("401 ACCESS_REQUIRED is the app's password gate, not the sync account", () => {
+    const e = explainSyncError({ ...failure(401), code: "ACCESS_REQUIRED" });
+    expect(e.relogin).toBe(false);
+    expect(e.networkBlocked).toBe(false);
+    expect(e.headline).toBe("Appen är låst igen");
+    expect(e.fixes.join(" ")).toMatch(/Ladda om sidan/);
+  });
+
   it("409 means the sync code was changed on another device", () => {
     const e = explainSyncError(failure(409));
     expect(e.relogin).toBe(true);

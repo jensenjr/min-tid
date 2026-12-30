@@ -1,6 +1,7 @@
 import { useAppearance } from "@/lib/useAppearance";
 import { ACCENTS, THEME_CHOICES, THEME_LABEL, setAccent, setThemeChoice } from "@/lib/theme";
 import { Sheet } from "./ui";
+import { Ico } from "./icons";
 
 /**
  * Mer → Utseende: light/dark (or follow the device) and Färgtema.
@@ -11,9 +12,7 @@ export default function AppearanceSheet({ open, onClose }: { open: boolean; onCl
 
   return (
     <Sheet open={open} onClose={onClose} title="Utseende" subtitle="Gäller bara den här enheten.">
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2 px-1">
-        Läge
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted mb-2 px-1">Läge</div>
       <div
         role="radiogroup"
         aria-label="Läge"
@@ -39,9 +38,7 @@ export default function AppearanceSheet({ open, onClose }: { open: boolean; onCl
           : "Appen ignorerar enhetens inställning."}
       </p>
 
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2 px-1">
-        Färgtema
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted mb-2 px-1">Färgtema</div>
       <div role="radiogroup" aria-label="Färgtema" className="grid grid-cols-5 gap-2 mb-6">
         {ACCENTS.map((a) => {
           const on = accent === a.key;
@@ -60,7 +57,7 @@ export default function AppearanceSheet({ open, onClose }: { open: boolean; onCl
                 style={{ background: a.swatch }}
                 aria-hidden
               >
-                {on ? "✓" : ""}
+                {on ? <Ico name="check" /> : null}
               </span>
               <span className="text-[11px] font-bold text-pc-ink">{a.label}</span>
             </button>

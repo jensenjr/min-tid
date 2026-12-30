@@ -1,19 +1,23 @@
 import type { ReactNode } from "react";
 import AttendCard from "../components/AttendCard";
 import { StatusChip } from "../components/dayUi";
-import { Card, FlexSubStat, IconCalendarX, IconLock, SessionRow, Stat } from "../components/ui";
+import { Card, FlexSubStat, IconLock, SessionRow, Stat } from "../components/ui";
 import type { AttendSummary } from "../lib/attend";
 import { type DayEvaluation, fmtDuration, fmtSignedDuration } from "../lib/days";
-import { fmtDur, fmtTime, monthTitle } from "../lib/format";
+import { fmtDateLabel, fmtDur, fmtTime, monthTitle, weekLabel } from "../lib/format";
+import { holidayOn } from "../lib/holidays";
 import { type DayConfig, fmtMin } from "../lib/schedule";
 import type { LeaveEstimate } from "../lib/today";
-import type { AbsenceEntry, DayAdjustment, ReportingMode, Session } from "../lib/types";
+import type { AbsenceEntry, DayAdjustment, Session } from "../lib/types";
 import { ABSENCE_META } from "../components/AbsenceModal";
 import type { DayActions, FlexFigures } from "./types";
+import { Ico } from "../components/icons";
 
 export type TodayProps = {
-  /** Reporting mode: "schedule" shows the three schedule actions, "punch" the clock. */
-  mode: ReportingMode;
+  /** "Utlägg": opens Rapport and the expense form. */
+  onAddExpense: () => void;
+  /** Restid is switched on: show a "Restid" shortcut (Justera dag holds the trips). */
+  travelEnabled: boolean;
   today: string;
   /** evaluateDay for today (with explanation lines). */
   evaluation: DayEvaluation;
@@ -35,7 +39,10 @@ export type TodayProps = {
   liveMs: number;
   leave: LeaveEstimate | null; // only while punched in on a working day
   isLongSession: boolean;
-  onPunch: () => void;
+  /** "Stämpla in" (the shell asks first when it is far from the schedule). */
+  onCheckIn: () => void;
+  /** "Stämpla ut" (asks "När började du?" when nobody checked in). */
+  onCheckOut: () => void;
   onFixLongSession: () => void;
   // ── misc ──
   onOpenFlex: () => void;
@@ -49,12 +56,10 @@ function FlexCard({ flex, onOpen }: { flex: FlexFigures; onOpen: () => void }) {
   return (
     <button
       onClick={onOpen}
-      className="pc-press w-full bg-pc-surface rounded-[24px] p-5 mb-3 shadow-[0_2px_12px_rgba(81,43,43,0.04)] border border-pc-line text-left"
+      className="pc-press w-full bg-pc-surface rounded-[16px] p-5 mb-3 border border-pc-line text-left"
     >
       <div className="flex items-baseline justify-between mb-3">
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-pc-muted">
-          Flexsaldo
-        </div>
+        <div className="text-[12px] font-semibold text-pc-muted">Flexsaldo</div>
         <div className="text-[11px] font-semibold text-pc-muted">Visa veckor →</div>
       </div>
       <div className="flex items-baseline flex-wrap gap-x-2 gap-y-1">
@@ -90,7 +95,9 @@ function AbsenceTile({
   return (
     <div className="flex items-center gap-2">
       <div className="flex-1 min-w-0 bg-pc-peach text-pc-orange-deep rounded-[12px] px-3 py-2 flex items-center gap-2">
-        <span className="text-[16px] leading-none shrink-0">{meta.emoji}</span>
+        <span className="text-[16px] leading-none shrink-0">
+          <Ico name={meta.icon} />
+        </span>
         <div className="min-w-0">
           <div className="font-bold text-[13px] leading-tight">{meta.label}</div>
           <div className="text-[11px] opacity-75 font-medium">
@@ -105,20 +112,53 @@ function AbsenceTile({
           className="w-8 h-8 shrink-0 flex items-center justify-center rounded-xl text-pc-muted hover:text-red-500 hover:bg-red-50 transition-colors text-[13px] font-bold"
           aria-label="Ta bort frånvaro"
         >
-          ✕
+          <Ico name="x" className="w-4 h-4" />
         </button>
       )}
     </div>
   );
 }
 
+/** One of the three day buttons: icon, label and a small hint. */
+function DayButton(p: {
+  label: string;
+  hint: string;
+  icon: ReactNode;
+  onClick: () => void;
+  primary?: boolean;
+  done?: boolean;
+  disabled?: boolean;
+}) {
+  const filled = p.primary && !p.disabled;
+  return (
+    <button
+      onClick={p.onClick}
+      disabled={p.disabled}
+      className={`pc-press rounded-[16px] px-2 py-4 flex flex-col items-center justify-center gap-1.5 text-center border disabled:opacity-50 ${
+        filled
+          ? "bg-pc-orange text-white border-transparent"
+          : p.done
+            ? "bg-green-50 text-green-700 border-green-200"
+            : "bg-pc-surface text-pc-ink border-pc-line"
+      }`}
+    >
+      <span className="text-[20px] leading-none h-5 flex items-center">{p.icon}</span>
+      <span className="text-[14px] font-extrabold leading-tight">{p.label}</span>
+      <span className="text-[11px] font-semibold leading-tight opacity-75 tabular-nums">
+        {p.hint}
+      </span>
+    </button>
+  );
+}
+
 /**
- * Idag. Schedule mode: three big actions — "Enligt schema ✓", "Justera dag", "Frånvaro" —
- * and "Du kan gå kl. HH:MM". Punch mode (or any open session): the punch clock.
+ * Idag: the day (schedule, status, the running clock) and three buttons side by side
+ * (Stämpla in, Enligt schema, Stämpla ut), then flex, today's entries and "Att åtgärda".
  */
 export default function Today(p: TodayProps) {
-  const { mode, evaluation: ev, cfg, actions, today } = p;
+  const { evaluation: ev, cfg, actions, today } = p;
   const scheduled = ev.normMin > 0;
+  const holiday = holidayOn(today);
   // The clock view already shows a prominent card for a forgotten check-out.
   const attendShown = p.isLongSession
     ? {
@@ -127,7 +167,7 @@ export default function Today(p: TodayProps) {
         total: p.attend.total - p.attend.longSessions.length,
       }
     : p.attend;
-  const showClock = mode === "punch" || !!p.activeSession;
+  const registered = p.sessions.length > 0 || !!p.adjustment || p.absences.length > 0;
   // A scheduled day nothing has been said about yet (or the flex clock has not started).
   const awaiting =
     scheduled &&
@@ -148,14 +188,14 @@ export default function Today(p: TodayProps) {
         {p.banners}
 
         {p.locked && (
-          <div className="mt-4 rounded-[20px] bg-amber-50 border border-amber-200 p-4">
+          <div className="mt-4 rounded-[16px] bg-amber-50 border border-amber-200 p-4">
             <div className="flex items-start gap-2.5">
               <span className="text-amber-700 mt-0.5">
                 <IconLock className="w-4 h-4" />
               </span>
               <div className="flex-1 text-[13px] font-semibold text-amber-800 leading-snug">
                 {lockedText} Du kan inte ändra dagar förrän du låst upp månaden.
-                {mode === "punch" && " Stämpling i realtid fungerar som vanligt."}
+                {" Stämpling i realtid fungerar som vanligt."}
               </div>
             </div>
             <button
@@ -167,127 +207,84 @@ export default function Today(p: TodayProps) {
           </div>
         )}
 
-        {showClock ? (
-          <div className="text-center mt-6 mb-8">
-            <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-pc-muted mb-6">
-              {p.activeSession ? "Du är incheckad" : "Inte incheckad"}
-            </div>
-            <div className="relative inline-block">
-              {p.activeSession && <span className="pc-pulse-ring absolute inset-0 rounded-full" />}
-              <button
-                onClick={p.onPunch}
-                className="pc-press relative w-[200px] h-[200px] rounded-full text-white font-extrabold flex flex-col items-center justify-center gap-1.5"
-                style={{
-                  background: p.activeSession
-                    ? "linear-gradient(145deg, var(--pc-orange) 0%, var(--pc-orange-end) 100%)"
-                    : "linear-gradient(145deg, #512b2b 0%, #2d1717 100%)",
-                  boxShadow: p.activeSession
-                    ? "0 18px 48px -12px rgb(var(--pc-orange-rgb) / 0.55), inset 0 1px 0 rgba(255,255,255,0.2)"
-                    : "0 18px 48px -12px rgba(81,43,43,0.45), inset 0 1px 0 rgba(255,255,255,0.1)",
-                }}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-9 h-9"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  {p.activeSession ? (
-                    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
-                  ) : (
-                    <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" />
-                  )}
-                </svg>
-                <span className="text-[19px] tracking-tight">
-                  {p.activeSession ? "Checka ut" : "Checka in"}
-                </span>
-              </button>
-            </div>
-            {p.activeSession && (
-              <div className="mt-7 pc-pop">
-                <div className="text-[34px] font-extrabold tabular-nums tracking-tight text-pc-ink">
-                  {fmtDur(p.liveMs / 60000)}
-                </div>
-                <div className="text-[13px] text-pc-muted font-medium mt-0.5">
-                  Sedan {fmtTime(p.activeSession.checkIn)}
-                </div>
-                {p.leave &&
-                  (p.leave.reached ? (
-                    <div className="text-[13px] mt-2 font-bold text-green-600">
-                      Mål uppnått — du kan gå hem
-                      {p.leave.overMin > 2 && (
-                        <span className="text-pc-orange-deep">
-                          {" "}
-                          · +{fmtDur(p.leave.overMin)} över schemat
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-[13px] mt-2 text-pc-muted font-semibold">
-                      Du kan gå hem kl.{" "}
-                      <span className="text-pc-ink font-extrabold tabular-nums">
-                        {fmtTime(p.leave.leaveAtMs)}
-                      </span>
-                    </div>
-                  ))}
-                {p.leave?.lunchIncluded && (
-                  <div className="text-[11px] mt-1 text-pc-muted">
-                    🍽️ Inkl. {cfg.lunchMinutes} min lunch (dras av om passet är längre än 5 h)
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="mt-6 mb-4">
-            <div className="flex items-center justify-between gap-3 mb-1">
-              <div className="text-[12px] font-semibold uppercase tracking-[0.16em] text-pc-muted">
-                Idag ·{" "}
-                {new Date().toLocaleDateString("sv-SE", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
-              </div>
-              {awaiting ? (
-                <StatusChip status="unconfirmed" label="Att bekräfta" />
-              ) : (
-                <StatusChip
-                  status={ev.status}
-                  label={
-                    p.confirmed && !p.adjustment
-                      ? "Bekräftad"
-                      : p.adjustment
-                        ? "Justerad"
-                        : undefined
-                  }
-                />
+        {/* The day: schedule, status, and the running clock while checked in */}
+        <div className="mt-6 mb-4">
+          <div className="flex items-center justify-between gap-3 mb-1">
+            <div className="text-[12px] font-semibold text-pc-muted">
+              Idag · {fmtDateLabel(today)} · {weekLabel(today, true)}
+              {holiday && (
+                <span className={holiday.red ? "text-red-600" : ""}> · {holiday.name}</span>
               )}
             </div>
-            <div className="text-[28px] font-extrabold tracking-tight leading-tight">
-              {scheduled ? `${cfg.startTime}–${cfg.endTime}` : "Ledig dag"}
+            {p.activeSession ? (
+              <StatusChip status="ongoing" label="Incheckad" />
+            ) : awaiting ? (
+              <StatusChip status="unconfirmed" label="Att bekräfta" />
+            ) : (
+              <StatusChip
+                status={ev.status}
+                label={
+                  p.confirmed && !p.adjustment ? "Bekräftad" : p.adjustment ? "Justerad" : undefined
+                }
+              />
+            )}
+          </div>
+          <div className="text-[28px] font-extrabold tracking-tight leading-tight">
+            {scheduled ? `${cfg.startTime}–${cfg.endTime}` : "Ledig dag"}
+          </div>
+          <div className="text-[13px] text-pc-muted font-semibold mt-1">
+            {scheduled
+              ? `Schema · ${cfg.lunchMinutes} min lunch · ${fmtDuration(ev.normMin)} netto`
+              : "Ledig dag enligt schema"}
+          </div>
+          {p.activeSession ? (
+            <div className="mt-4 pc-pop">
+              <div className="text-[34px] font-extrabold tabular-nums tracking-tight text-pc-ink">
+                {fmtDur(p.liveMs / 60000)}
+              </div>
+              <div className="text-[13px] text-pc-muted font-medium mt-0.5">
+                Sedan {fmtTime(p.activeSession.checkIn)}
+              </div>
+              {p.leave &&
+                (p.leave.reached ? (
+                  <div className="text-[13px] mt-2 font-bold text-green-600">
+                    Mål uppnått — du kan gå hem
+                    {p.leave.overMin > 2 && (
+                      <span className="text-pc-orange-deep">
+                        {" "}
+                        · +{fmtDur(p.leave.overMin)} över schemat
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-[13px] mt-2 text-pc-muted font-semibold">
+                    Du kan gå hem kl.{" "}
+                    <span className="text-pc-ink font-extrabold tabular-nums">
+                      {fmtTime(p.leave.leaveAtMs)}
+                    </span>
+                  </div>
+                ))}
+              {p.leave?.lunchIncluded && (
+                <div className="text-[11px] mt-1 text-pc-muted">
+                  <Ico name="utensils" /> Inkl. {cfg.lunchMinutes} min lunch (dras av om passet är
+                  längre än 5 h)
+                </div>
+              )}
             </div>
-            <div className="text-[13px] text-pc-muted font-semibold mt-1">
-              {scheduled
-                ? `📋 Schema · ${cfg.lunchMinutes} min lunch · ${fmtDuration(ev.normMin)} netto`
-                : "📋 Ledig dag enligt schema"}
-            </div>
-            {p.scheduleLeave && (
+          ) : (
+            p.scheduleLeave && (
               <div className="text-[15px] mt-3 text-pc-muted font-semibold">
                 Du kan gå kl.{" "}
                 <span className="text-pc-ink font-extrabold tabular-nums">{p.scheduleLeave}</span>
               </div>
-            )}
-          </div>
-        )}
+            )
+          )}
+        </div>
 
         {p.isLongSession && (
-          <div className="mb-3 bg-amber-50 border border-amber-200 rounded-[20px] p-4 pc-pop">
+          <div className="mb-3 bg-amber-50 border border-amber-200 rounded-[16px] p-4 pc-pop">
             <div className="text-[13px] font-bold text-amber-800 leading-snug">
-              ⏰ Långt pass ({fmtDur(p.liveMs / 60000)}). Glömde du checka ut?
+              <Ico name="alarm" /> Långt pass ({fmtDur(p.liveMs / 60000)}). Glömde du checka ut?
             </div>
             <div className="text-[12px] text-amber-700 mt-0.5 font-medium leading-snug">
               Bekräftelse sker innan utcheckning.
@@ -301,82 +298,77 @@ export default function Today(p: TodayProps) {
           </div>
         )}
 
-        {/* The three schedule-mode actions */}
-        {!showClock && (
-          <div className="mb-3">
-            {p.confirmed && !p.adjustment ? (
-              <div className="rounded-[22px] bg-green-50 border border-green-200 p-4 flex items-center justify-between gap-3">
-                <div>
-                  <div className="text-[16px] font-extrabold text-green-700">
-                    ✓ Bekräftad enligt schema
-                  </div>
-                  <div className="text-[12px] text-green-700/80 font-medium mt-0.5">
-                    Arbetat {fmtDuration(ev.workedMin)} · flex {fmtSignedDuration(ev.flexDelta)}
-                  </div>
-                </div>
-                {!p.locked && (
-                  <button
-                    onClick={() => actions.undoSchema(today)}
-                    className="shrink-0 text-[12px] font-bold text-green-700 underline"
-                  >
-                    Ångra
-                  </button>
-                )}
-              </div>
-            ) : (
-              <button
-                onClick={() => actions.enligtSchema(today)}
-                disabled={p.locked || !scheduled}
-                className="pc-press w-full rounded-[22px] py-5 px-5 text-white text-left disabled:opacity-50"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--pc-orange) 0%, var(--pc-orange-end) 100%)",
-                  boxShadow: "0 8px 24px -8px rgb(var(--pc-orange-rgb) / 0.55)",
-                }}
-              >
-                <div className="text-[20px] font-extrabold tracking-tight">Enligt schema ✓</div>
-                <div className="text-[12px] font-semibold opacity-90 mt-0.5">
-                  {scheduled
-                    ? `Jag jobbade ${cfg.startTime}–${cfg.endTime}`
-                    : "Ledig dag – inget att bekräfta"}
-                </div>
-              </button>
-            )}
-            <div className="grid grid-cols-2 gap-3 mt-3">
-              <button
-                onClick={() => actions.adjust(today)}
-                disabled={p.locked}
-                className="pc-press bg-pc-surface border border-pc-line rounded-[20px] py-4 font-bold text-[15px] text-pc-ink disabled:opacity-50"
-              >
-                Justera dag
-              </button>
-              <button
-                onClick={() => actions.absence(today)}
-                disabled={p.locked}
-                className="pc-press bg-pc-surface border border-pc-line rounded-[20px] py-4 font-bold text-[15px] text-pc-ink flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <span className="text-pc-muted">
-                  <IconCalendarX />
-                </span>
-                Frånvaro
-              </button>
-            </div>
+        {/* The three buttons: Stämpla in · Enligt schema · Stämpla ut */}
+        <div className="mb-3">
+          <div className="grid grid-cols-3 gap-2">
+            <DayButton
+              label="Stämpla in"
+              hint={p.activeSession ? `sedan ${fmtTime(p.activeSession.checkIn)}` : "nu"}
+              primary={!p.activeSession}
+              disabled={!!p.activeSession}
+              onClick={p.onCheckIn}
+              icon={
+                <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden>
+                  <polygon points="7 5 19 12 7 19 7 5" fill="currentColor" />
+                </svg>
+              }
+            />
+            <DayButton
+              label="Enligt schema"
+              hint={scheduled ? `${cfg.startTime}–${cfg.endTime}` : "ledig dag"}
+              done={p.confirmed && !p.adjustment}
+              disabled={
+                p.locked || !scheduled || !!p.activeSession || (p.confirmed && !p.adjustment)
+              }
+              onClick={() => actions.enligtSchema(today)}
+              icon={<Ico name="check" />}
+            />
+            <DayButton
+              label="Stämpla ut"
+              hint={p.activeSession ? "nu" : "fråga när du började"}
+              primary={!!p.activeSession}
+              onClick={p.onCheckOut}
+              icon={
+                <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden>
+                  <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+                </svg>
+              }
+            />
           </div>
-        )}
+          {p.confirmed && !p.adjustment && (
+            <div className="mt-3 rounded-[16px] bg-green-50 border border-green-200 p-4 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[15px] font-extrabold text-green-700">
+                  <Ico name="check" /> Bekräftad enligt schema
+                </div>
+                <div className="text-[12px] text-green-700/80 font-medium mt-0.5">
+                  Arbetat {fmtDuration(ev.workedMin)} · flex {fmtSignedDuration(ev.flexDelta)}
+                </div>
+              </div>
+              {!p.locked && (
+                <button
+                  onClick={() => actions.undoSchema(today)}
+                  className="shrink-0 text-[12px] font-bold text-green-700 underline"
+                >
+                  Ångra
+                </button>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* What today holds */}
-        {(showClock || p.sessions.length > 0 || p.adjustment || p.absences.length > 0) && (
+        <>
           <Card>
             <div className="flex items-baseline justify-between mb-4">
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-pc-muted">
-                Idag
-              </div>
+              <div className="text-[12px] font-semibold text-pc-muted">Idag</div>
               <div className="text-[12px] font-semibold text-pc-muted capitalize">
-                {new Date().toLocaleDateString("sv-SE", {
+                {new Date(today + "T12:00:00").toLocaleDateString("sv-SE", {
                   weekday: "long",
                   day: "numeric",
                   month: "short",
-                })}
+                })}{" "}
+                · {weekLabel(today)}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -385,8 +377,8 @@ export default function Today(p: TodayProps) {
             </div>
             <div className="mt-3 text-[12px] font-semibold text-pc-muted">
               {scheduled
-                ? `📋 Schema ${cfg.startTime}–${cfg.endTime} · ${cfg.lunchMinutes} min lunch`
-                : "📋 Ledig dag enligt schema"}
+                ? `Schema ${cfg.startTime}–${cfg.endTime} · ${cfg.lunchMinutes} min lunch`
+                : "Ledig dag enligt schema"}
             </div>
             {p.adjustment && (
               <div className="mt-3 text-[12px] font-semibold text-pc-ink bg-pc-peach rounded-[12px] px-3 py-2">
@@ -430,37 +422,53 @@ export default function Today(p: TodayProps) {
               </div>
             )}
           </Card>
-        )}
+        </>
       </div>
 
       <div className="min-w-0 lg:pt-6">
         <FlexCard flex={p.flex} onOpen={p.onOpenFlex} />
 
-        {showClock && (
-          <div className="grid grid-cols-3 gap-2 mb-3">
-            <button
-              onClick={() => actions.addTime(today)}
-              disabled={p.locked}
-              className="pc-press bg-pc-surface border border-pc-line rounded-[18px] py-3.5 font-bold text-[13px] text-pc-ink disabled:opacity-50"
-            >
-              + Lägg till tid
-            </button>
+        <div className="grid grid-cols-3 gap-2 mb-3">
+          <button
+            onClick={() => actions.addTime(today)}
+            disabled={p.locked}
+            className="pc-press bg-pc-surface border border-pc-line rounded-[14px] py-3.5 font-bold text-[13px] text-pc-ink disabled:opacity-50"
+          >
+            + Lägg till tid
+          </button>
+          <button
+            onClick={() => actions.adjust(today)}
+            disabled={p.locked}
+            className="pc-press bg-pc-surface border border-pc-line rounded-[14px] py-3.5 font-bold text-[13px] text-pc-ink disabled:opacity-50"
+          >
+            Justera dag
+          </button>
+          <button
+            onClick={() => actions.absence(today)}
+            disabled={p.locked}
+            className="pc-press bg-pc-surface border border-pc-line rounded-[14px] py-3.5 font-bold text-[13px] text-pc-ink disabled:opacity-50"
+          >
+            Frånvaro
+          </button>
+        </div>
+
+        <div className={`grid gap-2 mb-3 ${p.travelEnabled ? "grid-cols-2" : "grid-cols-1"}`}>
+          <button
+            onClick={p.onAddExpense}
+            className="pc-press bg-pc-surface border border-pc-line rounded-[14px] py-3.5 font-bold text-[13px] text-pc-ink flex items-center justify-center gap-2"
+          >
+            <Ico name="receipt" /> Lägg till utlägg
+          </button>
+          {p.travelEnabled && (
             <button
               onClick={() => actions.adjust(today)}
               disabled={p.locked}
-              className="pc-press bg-pc-surface border border-pc-line rounded-[18px] py-3.5 font-bold text-[13px] text-pc-ink disabled:opacity-50"
+              className="pc-press bg-pc-surface border border-pc-line rounded-[14px] py-3.5 font-bold text-[13px] text-pc-ink flex items-center justify-center gap-2 disabled:opacity-50"
             >
-              Justera dag
+              <Ico name="luggage" /> Lägg till restid
             </button>
-            <button
-              onClick={() => actions.absence(today)}
-              disabled={p.locked}
-              className="pc-press bg-pc-surface border border-pc-line rounded-[18px] py-3.5 font-bold text-[13px] text-pc-ink disabled:opacity-50"
-            >
-              Frånvaro
-            </button>
-          </div>
-        )}
+          )}
+        </div>
 
         <AttendCard
           summary={attendShown}

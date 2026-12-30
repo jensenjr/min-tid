@@ -10,7 +10,7 @@ import type { AbsenceEntry, ExpenseEntry, Session } from "../lib/types";
  * registration, and stores the result.
  */
 export type DayActions = {
-  /** "Enligt schema ✓" — confirm the day as worked per schedule. */
+  /** "Enligt schema" — confirm the day as worked per schedule. */
   enligtSchema: (date: string) => void;
   /** Undo a confirmation. */
   undoSchema: (date: string) => void;

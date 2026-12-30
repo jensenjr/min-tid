@@ -15,7 +15,14 @@ import {
   sessionsOn,
 } from "./days";
 import { weekRangeLabel } from "./format";
-import type { AbsenceCategory, ExpenseCategory, ExpenseEntry, FlexAdjustment } from "./types";
+import { travelDurationMin } from "./travel";
+import type {
+  AbsenceCategory,
+  ExpenseCategory,
+  ExpenseEntry,
+  FlexAdjustment,
+  TravelEntry,
+} from "./types";
 
 // Same labels as EXPENSE_META in ExpenseModal.tsx (a test keeps them in step).
 export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
@@ -319,25 +326,27 @@ export function buildShareText(
     name: string;
     periodLabel: string;
     expenses: ExpenseEntry[];
+    /** The trips (Restid) of the period are listed under their own heading. */
+    travel?: TravelEntry[];
     mode: "schedule" | "punch";
     generatedAt?: Date;
   },
 ): string {
   const { rows, totals } = report;
   const lines: string[] = [
-    `⏱ Tidrapport${opts.name ? " – " + opts.name : ""}`,
-    `📅 ${opts.periodLabel}\n`,
+    `Tidrapport${opts.name ? " – " + opts.name : ""}`,
+    `Period: ${opts.periodLabel}\n`,
   ];
 
   if (totals.unconfirmedDays.length > 0) {
     const n = totals.unconfirmedDays.length;
     lines.push(
-      `⚠ ${n} ${n === 1 ? "dag är" : "dagar är"} inte bekräftade och räknas enligt schema.\n`,
+      `Obs: ${n} ${n === 1 ? "dag är" : "dagar är"} inte bekräftade och räknas enligt schema.\n`,
     );
   }
   if (totals.missingDays.length > 0) {
     const n = totals.missingDays.length;
-    lines.push(`⚠ ${n} ${n === 1 ? "dag saknas" : "dagar saknas"} (ingen registrering).\n`);
+    lines.push(`Obs: ${n} ${n === 1 ? "dag saknas" : "dagar saknas"} (ingen registrering).\n`);
   }
   if (rows.length === 0) lines.push("Inga registreringar i perioden.");
 
@@ -394,8 +403,22 @@ export function buildShareText(
     );
   }
 
-  if (totals.travel.totalMin > 0) {
-    lines.push(travelSummaryLine(totals.travel));
+  // Resor and Utlägg each get their own heading, so the text can be used as the basis
+  // for a travel expense claim.
+  const periodTravel = (opts.travel ?? [])
+    .filter((t) => t.date >= report.start && t.date <= report.end)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.from ?? "").localeCompare(b.from ?? ""));
+  if (periodTravel.length > 0 || totals.travel.totalMin > 0) {
+    lines.push(`\n── Resor ──`);
+    for (const t of periodTravel) {
+      const span = t.from && t.to ? ` ${t.from}–${t.to}` : "";
+      const dest = t.destination ? ` · ${t.destination}` : "";
+      const dur = travelDurationMin(t);
+      lines.push(
+        `  ${t.date}:${span}${dest}${dur > 0 ? ` (${fmtDuration(dur)})` : ""}${t.note ? ` (${t.note})` : ""}`,
+      );
+    }
+    if (totals.travel.totalMin > 0) lines.push(travelSummaryLine(totals.travel));
   }
 
   const periodExpenses = opts.expenses

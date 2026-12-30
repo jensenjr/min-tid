@@ -1,20 +1,98 @@
 import { useState } from "react";
+import { APP_NAME } from "../lib/brand";
 import { ABSENCE_META, type AbsenceCategory } from "../components/AbsenceModal";
 import AppearanceSheet from "../components/AppearanceSheet";
 import { appearanceSummary, useAppearance } from "../lib/useAppearance";
 import SyncSecuritySheet, { type SyncStatus } from "../components/SyncSecuritySheet";
 import { MoreRow, Sheet } from "../components/ui";
 import { CHANGELOG_URL, RELEASE_NOTES, fmtReleaseDate } from "../lib/releaseNotes";
-import type { ReportingMode } from "../lib/types";
+import { DEFAULT_BREAK_RULE, describeBreakRule, fmtDuration, type MinBreakRule } from "../lib/days";
 import type { MoreSlots } from "./types";
+import { Ico, type IconName } from "../components/icons";
 
 // Categories that are paid from the flex bank; every other category lowers the day's norm.
 const FLEX_CATEGORIES: AbsenceCategory[] = ["flex"];
 
-function AbsenceRulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** "Rastregel": off by default; when on, the shortfall of a required break is deducted. */
+function BreakRuleEditor({
+  rule,
+  onChange,
+}: {
+  rule: MinBreakRule | null;
+  onChange: (rule: MinBreakRule | null) => void;
+}) {
+  const r = rule ?? DEFAULT_BREAK_RULE;
+  const num = (label: string, value: number, unit: string, set: (v: number) => void) => (
+    <label className="flex items-center justify-between gap-3 text-[13px] py-1.5">
+      <span>{label}</span>
+      <span className="flex items-center gap-1.5">
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step={unit === "h" ? 0.5 : 5}
+          value={unit === "h" ? value / 60 : value}
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            if (Number.isFinite(n) && n > 0) set(Math.round(unit === "h" ? n * 60 : n));
+          }}
+          className="w-[72px] rounded-[10px] bg-pc-apricot border border-pc-line px-2 py-1.5 text-right font-bold"
+        />
+        <span className="text-pc-muted w-6">{unit}</span>
+      </span>
+    </label>
+  );
+  return (
+    <div className="rounded-[16px] border border-pc-line px-4 py-3 mb-5">
+      <label className="flex items-center justify-between gap-3">
+        <span>
+          <span className="block font-bold text-[14px]">Rastregel</span>
+          <span className="block text-[12px] text-pc-muted leading-snug">
+            {rule ? describeBreakRule(rule) : "Av – ingen minsta rast dras"}
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label="Rastregel"
+          checked={!!rule}
+          onChange={(e) => onChange(e.target.checked ? r : null)}
+          className="w-5 h-5 accent-[var(--pc-orange)]"
+        />
+      </label>
+      {rule && (
+        <div className="mt-2 border-t border-pc-line pt-2">
+          {num("Minsta rast", r.minMin, "min", (v) => onChange({ ...r, minMin: Math.min(v, 240) }))}
+          {num("Per arbete i följd", r.afterMin, "h", (v) => onChange({ ...r, afterMin: v }))}
+          {num("Räknas som rast efter", r.earliestMin ?? 0, "h", (v) =>
+            onChange({ ...r, earliestMin: v < r.afterMin ? v : r.earliestMin }),
+          )}
+          <p className="text-[12px] text-pc-muted leading-snug mt-2">
+            Arbetar du mer än {fmtDuration(r.afterMin)} i följd utan en rast på minst{" "}
+            {fmtDuration(r.minMin)} dras det som fattas. Stämplar du ut innan du arbetat{" "}
+            {fmtDuration(r.earliestMin ?? 0)} räknas det inte som rasten, bara som flex. Korta
+            pauser räknas inte ihop. Gäller alla dagar, även bakåt.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AbsenceRulesSheet({
+  open,
+  onClose,
+  breakRule,
+  onSetBreakRule,
+}: {
+  open: boolean;
+  onClose: () => void;
+  breakRule: MinBreakRule | null;
+  onSetBreakRule: (rule: MinBreakRule | null) => void;
+}) {
   const entries = Object.entries(ABSENCE_META) as [
     AbsenceCategory,
-    { emoji: string; label: string },
+    { icon: IconName; label: string },
   ][];
   return (
     <Sheet
@@ -39,19 +117,21 @@ function AbsenceRulesSheet({ open, onClose }: { open: boolean; onClose: () => vo
         </li>
         <li>
           <b>Lunch.</b> Schemats lunch dras bara av när du har ett enda pass längre än 5 timmar. Har
-          du stämplat ut över lunchen dras inget av. En rast du anger själv gäller alltid.
+          du stämplat ut över lunchen dras inget av. En rast du anger själv gäller alltid. Med
+          rastregeln nedan påslagen dras det som fattas av en för kort rast.
         </li>
       </ul>
-      <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-        Kategorier
-      </div>
+      <BreakRuleEditor rule={breakRule} onChange={onSetBreakRule} />
+      <div className="text-[12px] font-semibold text-pc-muted mb-2">Kategorier</div>
       <div className="rounded-[16px] border border-pc-line overflow-hidden mb-5">
         {entries.map(([key, meta]) => (
           <div
             key={key}
             className="flex items-center gap-3 px-4 py-2.5 border-t border-pc-line first:border-t-0"
           >
-            <span className="text-[18px] leading-none">{meta.emoji}</span>
+            <span className="text-[18px] leading-none">
+              <Ico name={meta.icon} />
+            </span>
             <span className="flex-1 text-[14px] font-bold">{meta.label}</span>
             <span className="text-[11px] font-bold text-pc-muted">
               {FLEX_CATEGORIES.includes(key) ? "Tas från flex" : "Minskar normen"}
@@ -71,27 +151,30 @@ function AbsenceRulesSheet({ open, onClose }: { open: boolean; onClose: () => vo
 
 function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Om appen" subtitle={`min-tid v${__APP_VERSION__}`}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Om appen"
+      subtitle={`${APP_NAME} v${__APP_VERSION__}`}
+    >
       <div className="space-y-3 text-[13px] leading-snug mb-5">
-        <p>min-tid är din egen tidrapport: schema, frånvaro, flex och utlägg på ett ställe.</p>
+        <p>{APP_NAME} är din egen tidrapport: schema, frånvaro, flex och utlägg på ett ställe.</p>
         <p>
           <b>Din data ligger på enheten.</b> Synk mellan enheter är valfri och krypteras på enheten
           innan den skickas — servern kan inte läsa den.
         </p>
         <p>
-          <b>Enligt schema</b> betyder att schemat är din tid och du bara anger det som avviker.{" "}
-          <b>Stämpla</b> betyder att du checkar in och ut. Du byter under Schema & rapportläge.
+          <b>Stämplare</b> checkar in och ut och får exakta minuter. <b>Justerare</b> följer schemat
+          och anger bara avvikelser. Båda kan göra båda; du byter under Hur du rapporterar.
         </p>
       </div>
 
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2 px-1">
-        Nytt i versionen
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted mb-2 px-1">Nytt i versionen</div>
       <div className="space-y-3 mb-3">
         {RELEASE_NOTES.map((r, i) => (
           <div
             key={r.version}
-            className={`rounded-[18px] border px-4 py-3 ${
+            className={`rounded-[14px] border px-4 py-3 ${
               i === 0 ? "border-pc-orange-line bg-pc-peach" : "border-pc-line bg-pc-apricot"
             }`}
           >
@@ -140,10 +223,8 @@ function AboutSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mb-5">
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2 px-1">
-        {title}
-      </div>
-      <div className="bg-pc-surface rounded-[22px] border border-pc-line shadow-[0_2px_12px_rgba(81,43,43,0.04)] overflow-hidden">
+      <div className="text-[12px] font-semibold text-pc-muted mb-2 px-1">{title}</div>
+      <div className="bg-pc-surface rounded-[16px] border border-pc-line overflow-hidden">
         {children}
       </div>
     </div>
@@ -153,14 +234,13 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 export type MoreProps = {
   name: string;
   department?: string;
-  mode: ReportingMode;
   syncToken: string | null;
   syncStatus: SyncStatus;
   syncedAt: number | null;
   syncDirty: boolean;
   /** Edit name and department (SettingsModal). */
   onOpenProfile: () => void;
-  /** "Schema & rapportläge" (ScheduleEditorModal). */
+  /** "Schema" (ScheduleEditorModal). */
   onOpenSchedule: () => void;
   /** Activate sync / log in again (SyncModal). */
   onSetupSync: () => void;
@@ -170,6 +250,10 @@ export type MoreProps = {
   onOpenAutomation: () => void;
   /** Demo mode: sync is off and the sheet says so. */
   demo?: boolean;
+  /** "Rastregel" in Frånvaroregler; null = off. */
+  breakRule: MinBreakRule | null;
+  onSetBreakRule: (rule: MinBreakRule | null) => void;
+  /** "Flexibel starttid": minutes either side of the schedule before a check-in asks; 0 = off. */
   /** Wave 3 integration slots: travelRules (PR 8), vacation (PR 7), excelImport (PR 6). */
   slots?: MoreSlots;
 };
@@ -192,7 +276,7 @@ export default function More(p: MoreProps) {
 
       <button
         onClick={p.onOpenProfile}
-        className="pc-press w-full flex items-center gap-3 bg-pc-surface rounded-[22px] border border-pc-line shadow-[0_2px_12px_rgba(81,43,43,0.04)] px-4 py-4 mb-5 text-left"
+        className="pc-press w-full flex items-center gap-3 bg-pc-surface rounded-[16px] border border-pc-line px-4 py-4 mb-5 text-left"
       >
         <span className="w-11 h-11 rounded-2xl bg-pc-orange text-white flex items-center justify-center font-extrabold text-[18px] shrink-0">
           {initial}
@@ -211,15 +295,13 @@ export default function More(p: MoreProps) {
         <div>
           <Group title="Tid och regler">
             <MoreRow
-              icon="📅"
-              title="Schema & rapportläge"
-              subtitle={
-                p.mode === "schedule" ? "Rapportläge: Enligt schema" : "Rapportläge: Stämpla"
-              }
+              icon={<Ico name="calendar" />}
+              title="Schema"
+              subtitle="Arbetstider, rotation och perioder"
               onClick={p.onOpenSchedule}
             />
             <MoreRow
-              icon="📋"
+              icon={<Ico name="clipboard" />}
               title="Frånvaroregler"
               subtitle="Så räknas frånvaro, flex och lunch"
               onClick={() => setRules(true)}
@@ -232,7 +314,7 @@ export default function More(p: MoreProps) {
 
           <Group title="Data">
             <MoreRow
-              icon="🔒"
+              icon={<Ico name="lock" />}
               title="Synk och säkerhet"
               subtitle={
                 p.demo
@@ -250,7 +332,7 @@ export default function More(p: MoreProps) {
         <div>
           <Group title="Utseende">
             <MoreRow
-              icon="🎨"
+              icon={<Ico name="palette" />}
               title="Tema och färger"
               subtitle={appearanceSummary(look.theme, look.accent)}
               onClick={() => setAppearance(true)}
@@ -259,13 +341,13 @@ export default function More(p: MoreProps) {
 
           <Group title="Övrigt">
             <MoreRow
-              icon="⚡"
+              icon={<Ico name="bolt" />}
               title="Automatisering"
               subtitle="QR-koder, NFC-taggar och WiFi via Genvägar"
               onClick={p.onOpenAutomation}
             />
             <MoreRow
-              icon="ℹ️"
+              icon={<Ico name="info" />}
               title="Om appen"
               subtitle={`Version ${__APP_VERSION__}`}
               onClick={() => setAbout(true)}
@@ -274,7 +356,12 @@ export default function More(p: MoreProps) {
         </div>
       </div>
 
-      <AbsenceRulesSheet open={rules} onClose={() => setRules(false)} />
+      <AbsenceRulesSheet
+        open={rules}
+        onClose={() => setRules(false)}
+        breakRule={p.breakRule}
+        onSetBreakRule={p.onSetBreakRule}
+      />
       <AboutSheet open={about} onClose={() => setAbout(false)} />
       <AppearanceSheet open={appearance} onClose={() => setAppearance(false)} />
       <SyncSecuritySheet

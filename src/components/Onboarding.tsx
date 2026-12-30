@@ -1,3 +1,4 @@
+import type { ReportingMode } from "../lib/types";
 import { useEffect, useState } from "react";
 import {
   type DayKey,
@@ -10,7 +11,10 @@ import {
   netDayMin,
   weeklyNetMin,
   fmtMin,
+  addDaysStr,
+  mondayOfStr,
 } from "../lib/schedule";
+import { ymdLocal } from "../lib/dates";
 import {
   syncRegister,
   syncLogin,
@@ -21,15 +25,22 @@ import {
 } from "../lib/sync";
 import RecoveryKeySheet from "./RecoveryKeySheet";
 import TimeField from "./TimeField";
+import RotationEditor from "./schedule/RotationEditor";
+import { Ico } from "./icons";
 
 export type OnboardingResult = {
   name: string;
   department?: string;
   schedule: WeekSchedule;
+  /** Set when the new user chose a rotating schedule (2–8 weeks, e.g. every other week). */
+  rotation?: { weeks: WeekSchedule[]; anchorMonday: string };
   syncToken?: string;
   syncUsername?: string;
   restoredState?: SyncState;
   syncRev?: number;
+  /** New users start on "schedule"; unset for a returning user. */
+  reportingMode?: ReportingMode;
+  /** "Flexibel starttid" in minutes (0 = never ask); unset for a returning user. */
 };
 
 type Step = "welcome" | "login" | "info" | "choice" | "schedule" | "sync";
@@ -155,7 +166,9 @@ export function WeekScheduleEditor({
     <div className="w-full space-y-2">
       {/* Lunch convention hint */}
       <div className="bg-pc-peach/60 border border-pc-line rounded-[14px] px-3 py-2 text-[12px] text-pc-ink leading-snug mb-1">
-        <span className="font-bold">🍽️ Lunch räknas av automatiskt</span>
+        <span className="font-bold">
+          <Ico name="utensils" /> Lunch räknas av automatiskt
+        </span>
         <span className="text-pc-muted">
           {" "}
           — stämpla inte ut för lunch, minuterna nedan dras från din punchade tid.
@@ -163,15 +176,15 @@ export function WeekScheduleEditor({
       </div>
 
       {/* Quick-fill */}
-      <div className="bg-pc-apricot rounded-[18px] px-4 py-3 border border-pc-line mb-1">
-        <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-          Fyll alla aktiva dagar
-        </div>
+      <div className="bg-pc-apricot rounded-[14px] px-4 py-3 border border-pc-line mb-1">
+        <div className="text-[12px] font-semibold text-pc-muted mb-2">Fyll alla aktiva dagar</div>
         <div className="flex items-center gap-2 flex-wrap">
           <TimePicker value={bulkStart} onChange={setBulkStart} />
           <span className="text-[13px] font-bold text-pc-muted">→</span>
           <TimePicker value={bulkEnd} onChange={setBulkEnd} />
-          <span className="text-[11px] text-pc-muted font-bold">🍽️</span>
+          <span className="text-[11px] text-pc-muted font-bold">
+            <Ico name="utensils" />
+          </span>
           <LunchInput value={bulkLunch} onChange={setBulkLunch} />
           <button
             onClick={applyBulk}
@@ -245,7 +258,7 @@ export function WeekScheduleEditor({
               </div>
             </div>
 
-            {/* Row 2: start → end  🍽️ lunch */}
+            {/* Row 2: start → end, lunch */}
             <div className="flex items-center gap-2">
               <TimePicker
                 value={cfg.startTime}
@@ -258,7 +271,9 @@ export function WeekScheduleEditor({
                 onChange={(v) => setDay(key, { endTime: v })}
                 disabled={!cfg.active}
               />
-              <span className="text-[13px] shrink-0 ml-auto">🍽️</span>
+              <span className="text-[13px] shrink-0 ml-auto text-pc-muted">
+                <Ico name="utensils" />
+              </span>
               <LunchInput
                 value={cfg.lunchMinutes}
                 onChange={(v) => setDay(key, { lunchMinutes: v })}
@@ -289,7 +304,10 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
   const [name, setName] = useState("");
   const [nameErr, setNameErr] = useState("");
   const [department, setDepartment] = useState("");
-  const [schedule, setSchedule] = useState<WeekSchedule>(DEFAULT_SCHEDULE);
+  const [weeks, setWeeks] = useState<WeekSchedule[]>([DEFAULT_SCHEDULE]);
+  const [weekCount, setWeekCount] = useState(1);
+  const [startWeek, setStartWeek] = useState(1);
+  const schedule = weeks[0];
 
   function finish(
     sched: WeekSchedule,
@@ -298,14 +316,24 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
     restoredState?: SyncState,
     syncRev?: number,
   ) {
+    const rotation =
+      !restoredState && weekCount > 1
+        ? {
+            weeks: weeks.slice(0, weekCount),
+            anchorMonday: addDaysStr(mondayOfStr(ymdLocal(new Date())), -(startWeek - 1) * 7),
+          }
+        : undefined;
     onComplete({
       name: name.trim(),
       department: department.trim() || undefined,
       schedule: sched,
+      rotation,
       syncToken,
       syncUsername,
       restoredState,
       syncRev,
+      // No choice to make: "Enligt schema" and the punch buttons are both on Idag.
+      reportingMode: "schedule",
     });
   }
 
@@ -340,9 +368,11 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
         <div className="w-full space-y-3">
           <button
             onClick={() => setStep("info")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">✨</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="calendarCheck" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Ny användare
@@ -366,9 +396,11 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
 
           <button
             onClick={() => setStep("login")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">☁️</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="cloud" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Återkommande användare
@@ -488,15 +520,17 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
           Vill du sätta ditt schema?
         </h2>
         <p className="text-[13px] text-pc-muted mb-7 text-center leading-relaxed">
-          Du kan alltid ändra det senare under Mer → Schema & rapportläge.
+          Du kan alltid ändra det senare under Mer → Schema.
         </p>
 
         <div className="w-full space-y-3">
           <button
             onClick={() => setStep("schedule")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">🗓️</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="calendar" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Anpassa schema
@@ -520,12 +554,16 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
 
           <button
             onClick={() => {
-              setSchedule(DEFAULT_SCHEDULE);
+              setWeeks([DEFAULT_SCHEDULE]);
+              setWeekCount(1);
+              setStartWeek(1);
               setStep("sync");
             }}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">⚡</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="bolt" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Hoppa över
@@ -563,10 +601,43 @@ export default function Onboarding({ onComplete }: { onComplete: (r: OnboardingR
           Din arbetsvecka
         </h2>
         <p className="text-[12px] text-pc-muted mb-5 text-center">
-          Starttid, sluttid och lunchrast per dag.
+          Starttid, sluttid och lunchrast per dag. Jobbar du varannan vecka eller ett längre
+          rotationsschema väljer du antal veckor nedan.
         </p>
 
-        <WeekScheduleEditor schedule={schedule} onChange={setSchedule} />
+        <RotationEditor
+          weeks={weeks}
+          count={weekCount}
+          currentWeek={weekCount > 1 ? Math.min(startWeek, weekCount) : null}
+          onCountChange={(n) => {
+            setWeeks((prev) => {
+              const next = [...prev];
+              while (next.length < n) next.push(next[0]);
+              return next;
+            });
+            setWeekCount(n);
+            setStartWeek(1);
+          }}
+          onWeekChange={(i, w) => setWeeks((prev) => prev.map((x, j) => (j === i ? w : x)))}
+          onCopyFirstToAll={() => setWeeks((prev) => prev.map(() => prev[0]))}
+        />
+
+        {weekCount > 1 && (
+          <label className="mt-4 w-full flex items-center justify-between gap-3 bg-pc-apricot rounded-[14px] px-4 py-3 border border-pc-line text-[12px] font-bold text-pc-muted">
+            <span>Den här veckan är</span>
+            <select
+              value={startWeek}
+              onChange={(e) => setStartWeek(Number(e.target.value))}
+              className="shrink-0 rounded-[10px] border border-pc-line bg-pc-surface px-2 py-1.5 text-[14px] font-bold text-pc-ink"
+            >
+              {Array.from({ length: weekCount }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  Vecka {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <div className="grid grid-cols-2 gap-3 pt-4 w-full">
           <button onClick={() => setStep("choice")} className="ob-btn-ghost">
@@ -598,7 +669,6 @@ function Screen({ children, scroll = false }: { children: React.ReactNode; scrol
   return (
     <div className="fixed inset-0 z-50 bg-pc-bg flex flex-col">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         .ob-fade { animation: obFade 0.4s cubic-bezier(0.16,1,0.3,1); }
         @keyframes obFade { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
         .pc-press:active { transform: scale(0.96); }
@@ -640,7 +710,7 @@ function Screen({ children, scroll = false }: { children: React.ReactNode; scrol
 function Logo() {
   return (
     <div className="flex flex-col items-center mb-5">
-      <div className="w-16 h-16 rounded-3xl bg-pc-orange flex items-center justify-center shadow-[0_8px_28px_rgb(var(--pc-orange-rgb)/0.38)] mb-4">
+      <div className="w-16 h-16 rounded-3xl bg-pc-orange flex items-center justify-center mb-4">
         <svg
           viewBox="0 0 24 24"
           className="w-8 h-8 text-white"
@@ -654,9 +724,7 @@ function Logo() {
           <path d="M12 7v5l3 2" />
         </svg>
       </div>
-      <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-pc-muted">
-        Tidrapport
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted">Tidrapport</div>
     </div>
   );
 }
@@ -679,11 +747,7 @@ function StepDots({ current, total }: { current: number; total: number }) {
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-pc-muted mb-2">
-      {children}
-    </div>
-  );
+  return <div className="text-[12px] font-semibold text-pc-muted mb-2">{children}</div>;
 }
 
 function LoginStep({
@@ -864,9 +928,11 @@ function SyncStep({
         <div className="w-full space-y-3">
           <button
             onClick={() => setSub("create")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">🔑</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="key" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Skapa ny synk-kod
@@ -890,9 +956,11 @@ function SyncStep({
 
           <button
             onClick={() => setSub("restore")}
-            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[20px] px-5 py-4 flex items-start gap-4 shadow-[0_2px_12px_rgba(81,43,43,0.04)]"
+            className="pc-press w-full text-left bg-pc-surface border border-pc-line rounded-[16px] px-5 py-4 flex items-start gap-4"
           >
-            <span className="text-[26px] leading-none mt-0.5 shrink-0">☁️</span>
+            <span className="text-[26px] leading-none mt-0.5 shrink-0 text-pc-orange-deep">
+              <Ico name="cloud" className="w-7 h-7" />
+            </span>
             <div className="flex-1">
               <div className="font-extrabold text-[15px] text-pc-ink leading-tight mb-0.5">
                 Återställ från annan enhet

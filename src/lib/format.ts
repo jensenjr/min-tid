@@ -49,6 +49,16 @@ export function weekRangeLabel(mondayStr: string): string {
   return `Vecka ${isoWeekNumber(mon)}  •  ${monFmt} – ${sunFmt}`;
 }
 
+/** ISO week number of a local day key (weeks run Monday–Sunday). */
+export function weekOf(dateStr: string): number {
+  return isoWeekNumber(new Date(dateStr + "T12:00:00"));
+}
+
+/** "v. 49" where space is tight, "vecka 49" where it fits. */
+export function weekLabel(dateStr: string, long = false): string {
+  return `${long ? "vecka" : "v."} ${weekOf(dateStr)}`;
+}
+
 /** Short weekday + date, "ons 3 sep", for dense lists. */
 export function fmtDateShort(dateStr: string): string {
   return new Date(dateStr + "T12:00:00").toLocaleDateString("sv-SE", {

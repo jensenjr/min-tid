@@ -20,7 +20,7 @@ export const ABSENCE_LABEL: Record<AbsenceCategory, string> = {
   tjansteledighet: "Tjänsteledighet",
   obetald: "Obetald ledighet",
   overtid_betald: "Övertid (betald)",
-  flex: "Flex",
+  flex: "Flex ledig",
   helgdag: "Helgdag (röd dag)",
 };
 

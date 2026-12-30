@@ -558,3 +558,12 @@ describe("report: Restid in totals, CSV and share text", () => {
     expect(text).toContain("Restid: 4 h (1 h under arbetstid, 3 h utanför) · till lön 3 h");
   });
 });
+
+describe("parseTravelRules enabled", () => {
+  it("keeps a boolean enabled and drops anything else", () => {
+    expect(parseTravelRules({ enabled: true }).enabled).toBe(true);
+    expect(parseTravelRules({ enabled: false }).enabled).toBe(false);
+    expect(parseTravelRules({ enabled: "yes" }).enabled).toBeUndefined();
+    expect(parseTravelRules(undefined).enabled).toBeUndefined();
+  });
+});

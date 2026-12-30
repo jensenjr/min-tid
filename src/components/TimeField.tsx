@@ -1,13 +1,98 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { isCompleteTyped, parseTyped, snapValue } from "../lib/timeField";
+import { isCompleteTyped, parseTyped } from "../lib/timeField";
+
+// 24-hour clock popover (the browser's own picker shows AM/PM in some locales and cannot be
+// styled): hours 00–23 and minutes in 5-minute steps, tap to set. The typed field above it
+// accepts any minute.
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+
+function ClockPopover({
+  value,
+  clearable,
+  onPick,
+  onClose,
+}: {
+  value: string;
+  clearable: boolean;
+  onPick: (v: string) => void;
+  onClose: () => void;
+}) {
+  const ok = /^\d{2}:\d{2}$/.test(value);
+  const h = ok ? value.slice(0, 2) : "";
+  const m = ok ? value.slice(3) : "";
+  const cell = (on: boolean) => ({
+    background: on ? "var(--pc-orange)" : "transparent",
+    color: on ? "#fff" : "var(--pc-ink)",
+  });
+  return (
+    <>
+      <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-label="Välj tid (24 timmar)"
+        className="absolute right-0 top-full mt-2 z-50 w-[250px] rounded-[18px] bg-pc-surface border border-pc-line p-3"
+        style={{ boxShadow: "0 8px 28px rgb(0 0 0 / 0.25)" }}
+      >
+        <div className="text-[11px] font-semibold text-pc-muted mb-1.5">Timme</div>
+        <div className="grid grid-cols-6 gap-1 mb-3">
+          {HOURS.map((x) => (
+            <button
+              key={x}
+              type="button"
+              onClick={() => onPick(`${x}:${m || "00"}`)}
+              className="py-1.5 rounded-[10px] text-[14px] font-bold tabular-nums"
+              style={cell(x === h)}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+        <div className="text-[11px] font-semibold text-pc-muted mb-1.5">Minut</div>
+        <div className="grid grid-cols-6 gap-1 mb-3">
+          {MINUTES.map((x) => (
+            <button
+              key={x}
+              type="button"
+              onClick={() => onPick(`${h || "08"}:${x}`)}
+              className="py-1.5 rounded-[10px] text-[14px] font-bold tabular-nums"
+              style={cell(x === m)}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          {clearable && (
+            <button
+              type="button"
+              onClick={() => {
+                onPick("");
+                onClose();
+              }}
+              className="flex-1 py-2 rounded-[12px] bg-pc-apricot text-pc-ink text-[13px] font-bold"
+            >
+              Rensa
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 py-2 rounded-[12px] bg-pc-orange text-white text-[13px] font-bold"
+          >
+            Klar
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
 
 // Time input used everywhere instead of a bare <input type="time">:
 //  • a text field you type into freely ("1645", "16:45", "16.45", "945" → 09:45). Tapping it
 //    clears the shown time so you can type straight away; leaving it untouched brings the old
 //    time back. Typed times are taken exactly as written.
-//  • a clock button that opens the device's own time picker (iOS/Android wheel, desktop
-//    picker), stepped to 5 minutes. The real <input type="time"> sits invisibly on top of the
-//    icon, so a tap on a phone hits it directly; on desktop we call showPicker().
+//  • a clock button that opens our own 24-hour clock (see ClockPopover).
 
 function IconClock() {
   return (
@@ -52,7 +137,7 @@ export default function TimeField({
   const [focused, setFocused] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const typedRef = useRef(false);
-  const nativeRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
 
   // Follow outside changes (clock picker, other fields) while the user isn't typing.
   useEffect(() => {
@@ -128,39 +213,29 @@ export default function TimeField({
           ...fieldStyle,
         }}
       />
-      <span
-        className="relative shrink-0 flex items-center justify-center rounded-[14px] bg-pc-apricot text-pc-orange-deep"
-        style={{ width: size, minHeight: size, opacity: disabled ? 0.4 : 1 }}
-      >
-        <IconClock />
-        <input
-          ref={nativeRef}
-          type="time"
-          step={300}
-          tabIndex={-1}
-          aria-label={`${label} – välj med klockan`}
+      <span className="relative shrink-0">
+        <button
+          type="button"
           disabled={disabled}
-          value={value}
-          onClick={() => {
-            try {
-              nativeRef.current?.showPicker?.();
-            } catch {
-              // Not supported here — the tap on the input itself opens the picker on phones.
-            }
-          }}
-          onChange={(e) => {
-            const snapped = snapValue(e.target.value);
-            if (snapped) {
+          aria-label={`${label} – välj med klockan`}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="flex items-center justify-center rounded-[14px] bg-pc-apricot text-pc-orange-deep"
+          style={{ width: size, height: "100%", minHeight: size, opacity: disabled ? 0.4 : 1 }}
+        >
+          <IconClock />
+        </button>
+        {open && (
+          <ClockPopover
+            value={value}
+            clearable={clearable}
+            onPick={(v) => {
               setInvalid(false);
-              onChange(snapped);
-            } else if (e.target.value === "" && clearable) {
-              onChange("");
-            }
-          }}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          // 16px keeps iOS from zooming the page when the picker opens.
-          style={{ fontSize: 16 }}
-        />
+              onChange(v);
+            }}
+            onClose={() => setOpen(false)}
+          />
+        )}
       </span>
     </div>
   );

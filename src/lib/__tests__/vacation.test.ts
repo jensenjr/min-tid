@@ -117,7 +117,9 @@ describe("vacationDaysOn / vacationDaysBetween", () => {
 
   it("DST weeks count like any other (spring and autumn)", () => {
     const spring = st([absence("semester", "2027-03-22", "2027-03-28")]);
-    expect(vacationDaysBetween("2027-03-01", "2027-03-31", spring)).toBe(5);
+    expect(vacationDaysBetween("2027-03-01", "2027-03-31", spring)).toBe(
+      4,
+    ) /* Långfredagen is free */;
     const autumn = st([absence("semester", "2026-10-19", "2026-10-25")]);
     expect(vacationDaysBetween("2026-10-01", "2026-10-31", autumn)).toBe(5);
   });

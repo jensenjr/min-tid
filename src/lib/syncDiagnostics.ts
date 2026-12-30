@@ -5,11 +5,19 @@
 // files) but a proxy answers 403 on /api. The app keeps working offline, so without
 // a visible signal the user has no idea their hours never left the phone.
 
+import { APP_NAME } from "./brand";
+
 export const SYNC_ERROR_LOG_KEY = "sync_error_log";
 const MAX_LOG = 10;
 
 /** Where to send a felanmälan. */
-export const SUPPORT_EMAIL = "christian@krut.it";
+/**
+ * Where "Skicka fellogg" goes. Set VITE_SUPPORT_EMAIL at build time (e.g. the
+ * organisation's own IT support) so reports never leave the organisation; the default is
+ * the developer's address.
+ */
+export const SUPPORT_EMAIL: string =
+  (import.meta.env?.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || "christian@krut.it";
 
 export type SyncFailure = {
   at: number; // ms
@@ -18,6 +26,7 @@ export type SyncFailure = {
   method: string; // "GET" | "PUT" | …
   message: string; // server error text, or the fetch failure
   online: boolean; // navigator.onLine at the time
+  code?: string; // server error code ("ACCESS_REQUIRED", "NO_KEY", …)
 };
 
 export type SyncErrorExplanation = {
@@ -73,6 +82,22 @@ export function explainSyncError(f: SyncFailure | null): SyncErrorExplanation {
         "Fortsätter det på alla nät: skicka felloggen så kan vi kolla servern.",
       ],
       networkBlocked: true,
+      relogin: false,
+    };
+  }
+
+  // 401 ACCESS_REQUIRED: the server has a password in front of the app (ACCESS_PASSWORD)
+  // and this browser's access cookie has expired. Not the sync account: reloading shows
+  // the password page, and nothing local is lost.
+  if (status === 401 && f?.code === "ACCESS_REQUIRED") {
+    return {
+      headline: "Appen är låst igen",
+      cause: "Inloggningen till appen har gått ut på den här enheten, så synken släpps inte fram.",
+      fixes: [
+        "Ladda om sidan och ange appens lösenord.",
+        "Allt du registrerat finns kvar på enheten och synkas när du är inloggad igen.",
+      ],
+      networkBlocked: false,
       relogin: false,
     };
   }
@@ -269,7 +294,7 @@ export function buildSyncReportText(opts: SyncReportInput): string {
     "felanmälan app. får ingen sync.",
     "",
     "--- fellogg ---",
-    `App:            min-tid v${version}`,
+    `App:            ${APP_NAME} v${version}`,
     `Tid:            ${stamp(at)}`,
     `Användare:      ${username ? "@" + username : "(ej inloggad på synk)"}`,
     failure
@@ -307,6 +332,6 @@ export function buildSyncReportText(opts: SyncReportInput): string {
 /** mailto: for the felanmälan. Same text as buildSyncReportText. */
 export function buildSyncReportMailto(opts: SyncReportInput): string {
   const at = opts.failure?.at ?? Date.now();
-  const subject = `mintid sync error kl ${hhmm(at)}`;
+  const subject = `${APP_NAME} sync error kl ${hhmm(at)}`;
   return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(buildSyncReportText(opts))}`;
 }

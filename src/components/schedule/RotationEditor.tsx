@@ -25,9 +25,7 @@ export default function RotationEditor({
 
   return (
     <div className="w-full">
-      <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-pc-muted mb-2">
-        Antal veckor i schemat
-      </div>
+      <div className="text-[12px] font-semibold text-pc-muted mb-2">Antal veckor i schemat</div>
       <div className="flex flex-wrap gap-1.5 mb-1" role="group" aria-label="Antal veckor">
         {Array.from({ length: MAX_ROTATION_WEEKS }, (_, i) => i + 1).map((n) => (
           <button

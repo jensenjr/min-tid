@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { APP_NAME } from "../lib/brand";
 import {
   acknowledgeRecoveryKey,
   getPendingRecoveryKey,
@@ -7,6 +8,7 @@ import {
   type RecoveryKeyReason,
 } from "../lib/sync";
 import { formatRecoveryKey } from "../lib/crypto";
+import { Ico } from "./icons";
 
 // Shows a freshly minted recovery key exactly once and won't let go until the user
 // ticks "saved". Self-contained: it listens to sync.ts for a pending key (stored in
@@ -31,13 +33,13 @@ const escapeHtml = (s: string) =>
 
 function printKey(p: PendingRecoveryKey) {
   const date = new Date().toLocaleDateString("sv-SE", { dateStyle: "long" });
-  const html = `<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>min-tid – återställningsnyckel</title>
+  const html = `<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>${APP_NAME} – återställningsnyckel</title>
 <style>body{font-family:system-ui,sans-serif;color:#2d1717;padding:32px;max-width:560px}
 h1{font-size:20px;margin:0 0 4px}.meta{color:#6b5a4a;font-size:13px;margin-bottom:24px}
 .key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:2px;
 border:2px solid #2d1717;border-radius:12px;padding:18px;text-align:center;margin-bottom:24px}
 p{font-size:13px;line-height:1.5;margin:0 0 10px}</style></head><body>
-<h1>min-tid – återställningsnyckel</h1>
+<h1>${APP_NAME} – återställningsnyckel</h1>
 <div class="meta">Konto: @${escapeHtml(p.username)} · Utskriven ${escapeHtml(date)}</div>
 <div class="key">${escapeHtml(formatRecoveryKey(p.key))}</div>
 <p><b>Behövs om du glömmer din synk-kod.</b> Då kan du få tillbaka kontot via SMS, men dina data låses bara upp igen med den här nyckeln. Utan den går molnkopian inte att läsa — inte ens för oss.</p>
@@ -146,7 +148,7 @@ export default function RecoveryKeySheet() {
       aria-labelledby="recovery-key-title"
     >
       <div
-        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[28px] md:rounded-[28px] px-6 pt-6 overflow-y-auto"
+        className="pc-sheet bg-pc-surface w-full max-w-[480px] md:max-w-[560px] rounded-t-[24px] md:rounded-[24px] px-6 pt-6 overflow-y-auto"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 28px)",
           animation: "pcSheet 0.32s cubic-bezier(0.32,0.72,0,1)",
@@ -155,7 +157,7 @@ export default function RecoveryKeySheet() {
       >
         <div className="w-10 h-1 bg-(--pc-line) rounded-full mx-auto md:hidden mb-5" />
         <div id="recovery-key-title" className="font-extrabold text-[22px] tracking-tight mb-1">
-          🔐 Spara din återställningsnyckel
+          <Ico name="shieldLock" /> Spara din återställningsnyckel
         </div>
         <p className="text-[13px] text-(--pc-taupe) mb-4 leading-relaxed">
           {REASON[pending.reason]}
@@ -165,7 +167,7 @@ export default function RecoveryKeySheet() {
           className="rounded-[16px] px-4 py-4 mb-3 text-center"
           style={{ background: "var(--pc-apricot)", border: "2px dashed var(--pc-line-strong)" }}
         >
-          <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
+          <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">
             Återställningsnyckel för @{pending.username}
           </div>
           <div
@@ -185,15 +187,13 @@ export default function RecoveryKeySheet() {
           </div>
         </div>
 
-        <div className="text-[11px] font-bold uppercase tracking-[0.1em] text-(--pc-taupe) mb-2">
-          Skriv ut / kopiera
-        </div>
+        <div className="text-[12px] font-semibold text-(--pc-taupe) mb-2">Skriv ut / kopiera</div>
         <div className="flex gap-2 mb-4">
           <button onClick={copy} style={secondaryBtn}>
-            {copied ? "✅ Kopierad" : "📋 Kopiera"}
+            {copied ? "Kopierad" : "Kopiera"}
           </button>
           <button onClick={() => printKey(pending)} style={secondaryBtn}>
-            🖨️ Skriv ut
+            Skriv ut
           </button>
         </div>
 
@@ -236,7 +236,7 @@ export default function RecoveryKeySheet() {
             color: saved ? "white" : "var(--pc-sand)",
             fontWeight: 700,
             fontSize: "15px",
-            boxShadow: saved ? "0 8px 20px -8px rgb(var(--pc-orange-rgb) / 0.6)" : "none",
+            boxShadow: saved ? "none" : "none",
           }}
         >
           Klar
