@@ -315,10 +315,18 @@ export default function Today(p: TodayProps) {
             />
             <DayButton
               label="Ange tid"
-              hint={scheduled ? `${cfg.startTime}–${cfg.endTime}` : "ledig dag"}
+              hint={
+                p.activeSession
+                  ? "sätt sluttid"
+                  : scheduled
+                    ? `${cfg.startTime}–${cfg.endTime}`
+                    : "ledig dag"
+              }
               done={p.confirmed && !p.adjustment}
-              disabled={p.locked || !!p.activeSession}
-              onClick={() => actions.addTime(today)}
+              disabled={p.locked}
+              onClick={() =>
+                p.activeSession ? actions.editSession(p.activeSession) : actions.addTime(today)
+              }
               icon={<Ico name="clock" />}
             />
             <DayButton

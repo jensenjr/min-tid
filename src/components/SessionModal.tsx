@@ -53,7 +53,8 @@ export default function SessionModal({
         minute: "2-digit",
         hour12: false,
       })
-    : initCfg.active
+    : // A running session keeps only its start: the end is what you are about to enter.
+      !session && initCfg.active
       ? initCfg.endTime
       : "";
 
