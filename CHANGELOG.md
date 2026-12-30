@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.12.0] — 2026-12-30
+
+### Changed
+
+- From 2027-01-01 Swedish public holidays, Midsummer Eve, Christmas Eve and New Year's Eve are days off, whatever the week schedule says: no time is asked for, no vacation day is used, and work on such a day counts as plus flex. Earlier dates are calculated as before.
+
 ## [1.11.0] — 2026-12-22
 
 - **Synken skriver inte längre över nyare tider.** Att bara öppna appen räknades som en ändring, så en enhet med gammal data kunde återöppna pass som stämplats ut på en annan enhet. Nu vinner den sida som faktiskt ändrat något, och servern nekar en uppladdning som bygger på en gammal version.
@@ -500,7 +506,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/jensenjr/min-tid/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/jensenjr/min-tid/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/jensenjr/min-tid/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/jensenjr/min-tid/compare/v1.10.0...v1.10.1

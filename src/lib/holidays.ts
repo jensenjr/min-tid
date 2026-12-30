@@ -1,6 +1,7 @@
-// Swedish public holidays ("röda dagar") for the calendar. Display only: a red day never
-// changes the norm or the flex bank. A user who is off on a scheduled red day still
-// registers the absence "Helgdag" (or the schedule has the day off), exactly as before.
+// Swedish public holidays ("röda dagar"). From FREE_HOLIDAYS_FROM the public holidays and
+// the eves in FREE_EVES are days off whatever the week schedule says (getEffectiveDayConfig):
+// no norm, no flex minus, no vacation day, and work on them is all plus. Earlier dates keep
+// the old rule (display only, absence "Helgdag"), so history never changes.
 import { addDaysStr } from "./schedule";
 
 export type Holiday = {
@@ -75,9 +76,19 @@ export function holidayOn(date: string): Holiday | null {
   return holidaysOf(Number(date.slice(0, 4))).get(date) ?? null;
 }
 
-/** Red in the almanac: every Sunday and every public holiday. */
+export const FREE_HOLIDAYS_FROM = "2027-01-01";
+const FREE_EVES = new Set(["Midsommarafton", "Julafton", "Nyårsafton"]);
+
+/** The name of the holiday that makes this date a day off, or null. */
+export function freeHolidayOn(date: string): string | null {
+  if (date < FREE_HOLIDAYS_FROM) return null;
+  const h = holidayOn(date);
+  return h && (h.red || FREE_EVES.has(h.name)) ? h.name : null;
+}
+
+/** Red in the calendar: every Sunday, every public holiday and every free eve. */
 export function isRedDay(date: string): boolean {
   const [y, m, d] = date.split("-").map(Number);
   if (new Date(y, m - 1, d, 12).getDay() === 0) return true;
-  return holidayOn(date)?.red ?? false;
+  return (holidayOn(date)?.red ?? false) || freeHolidayOn(date) !== null;
 }

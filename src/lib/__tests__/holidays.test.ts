@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { easterSunday, holidayOn, holidaysOf, isRedDay } from "../holidays";
+import { evaluateDay } from "../days";
+import { DEFAULT_SCHEDULE, getEffectiveDayConfig } from "../schedule";
 
 describe("easterSunday", () => {
   it.each([
@@ -54,5 +56,48 @@ describe("isRedDay", () => {
     expect(isRedDay("2026-12-07")).toBe(false); // Monday
     expect(isRedDay("2026-12-05")).toBe(false); // Saturday
     expect(isRedDay("2026-05-01")).toBe(true);
+  });
+});
+
+describe("free holidays from 2027", () => {
+  const cfg = (date: string) => getEffectiveDayConfig(date, DEFAULT_SCHEDULE);
+
+  it.each(["2027-01-01", "2027-01-06", "2027-03-26", "2027-06-25", "2027-12-24", "2027-12-31"])(
+    "%s is a day off on an ordinary schedule",
+    (date) => {
+      expect(cfg(date).active).toBe(false);
+      expect(isRedDay(date)).toBe(true);
+    },
+  );
+
+  it("leaves 2026 and ordinary days as scheduled", () => {
+    expect(cfg("2026-12-24").active).toBe(true);
+    expect(cfg("2026-12-31").active).toBe(true);
+    expect(cfg("2027-01-04").active).toBe(true);
+  });
+
+  it("stays a day off under a shortened-day exception", () => {
+    const exceptions = { "2027-12-31": { date: "2027-12-31", endTime: "13:00" } };
+    expect(getEffectiveDayConfig("2027-12-31", DEFAULT_SCHEDULE, exceptions).active).toBe(false);
+  });
+
+  it("asks no time of the day, and counts work on it as plus", () => {
+    const ctx = {
+      sessions: [],
+      absences: [],
+      schedule: DEFAULT_SCHEDULE,
+      exceptions: {},
+      reportingMode: "schedule" as const,
+      trackingStartDate: "2027-01-01",
+      today: "2027-12-28",
+    };
+    const off = evaluateDay("2027-12-24", ctx);
+    expect([off.status, off.normMin, off.flexDelta]).toEqual(["off", 0, 0]);
+    expect(off.explanation).toContain("Julafton – ledig dag");
+    const worked = evaluateDay("2027-12-24", {
+      ...ctx,
+      dayAdjustments: { "2027-12-24": { date: "2027-12-24", start: "09:00", end: "11:00" } },
+    });
+    expect(worked.flexDelta).toBe(120);
   });
 });

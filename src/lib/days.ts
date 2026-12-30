@@ -30,6 +30,7 @@ import {
   mondayOfStr,
   netDayMin,
 } from "./schedule";
+import { freeHolidayOn } from "./holidays";
 import { hmLocal, todayLocal, ymdLocal } from "./dates";
 import { ABSENCE_LABEL, absenceForDay, getAbsencesForDate } from "./absence";
 import type {
@@ -498,6 +499,7 @@ export function evaluateDay(
   const cfg = getEffectiveDayConfig(date, ctx.schedule, ctx.exceptions ?? {});
   const normMin = cfg.active ? netDayMin(cfg) : 0;
   const scheduled = normMin > 0;
+  const freeDay = freeHolidayOn(date);
   const abs = absenceForDay(ctx.absences, date, cfg);
   const t = ctx.travelFor?.(date, cfg);
   const travel: DayTravel = {
@@ -508,7 +510,13 @@ export function evaluateDay(
   };
 
   // Schedule and absence lines come first.
-  say(scheduled ? normLine(cfg, normMin) : "Ledig dag enligt schema");
+  say(
+    scheduled
+      ? normLine(cfg, normMin)
+      : freeDay
+        ? `${freeDay} – ledig dag`
+        : "Ledig dag enligt schema",
+  );
   const exc = ctx.exceptions?.[date];
   if (exc) say(`Ändrat schema denna dag: slutar ${exc.endTime}${exc.note ? ` (${exc.note})` : ""}`);
   if (abs.ignored) say("Frånvaro på en ledig dag räknas inte");
