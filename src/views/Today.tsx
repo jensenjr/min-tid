@@ -153,7 +153,7 @@ function DayButton(p: {
 
 /**
  * Idag: the day (schedule, status, the running clock) and three buttons side by side
- * (Stämpla in, Enligt schema, Stämpla ut), then flex, today's entries and "Att åtgärda".
+ * (Stämpla in, Ange tid, Stämpla ut), then flex, today's entries and "Att åtgärda".
  */
 export default function Today(p: TodayProps) {
   const { evaluation: ev, cfg, actions, today } = p;
@@ -298,7 +298,7 @@ export default function Today(p: TodayProps) {
           </div>
         )}
 
-        {/* The three buttons: Stämpla in · Enligt schema · Stämpla ut */}
+        {/* The three buttons: Stämpla in · Ange tid · Stämpla ut */}
         <div className="mb-3">
           <div className="grid grid-cols-3 gap-2">
             <DayButton
@@ -314,14 +314,20 @@ export default function Today(p: TodayProps) {
               }
             />
             <DayButton
-              label="Enligt schema"
-              hint={scheduled ? `${cfg.startTime}–${cfg.endTime}` : "ledig dag"}
-              done={p.confirmed && !p.adjustment}
-              disabled={
-                p.locked || !scheduled || !!p.activeSession || (p.confirmed && !p.adjustment)
+              label="Ange tid"
+              hint={
+                p.activeSession
+                  ? "sätt sluttid"
+                  : scheduled
+                    ? `${cfg.startTime}–${cfg.endTime}`
+                    : "ledig dag"
               }
-              onClick={() => actions.enligtSchema(today)}
-              icon={<Ico name="check" />}
+              done={p.confirmed && !p.adjustment}
+              disabled={p.locked}
+              onClick={() =>
+                p.activeSession ? actions.editSession(p.activeSession) : actions.addTime(today)
+              }
+              icon={<Ico name="clock" />}
             />
             <DayButton
               label="Stämpla ut"
