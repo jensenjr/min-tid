@@ -13,6 +13,14 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.14.0] — 2026-12-30
+
+### Changed
+
+- **Ange tid** replaces the **Enligt schema** button on Idag. It opens the add-time sheet with the scheduled times filled in, so a day is done with two taps (Ange tid, Spara).
+- The sheet fits a phone screen without scrolling: Start and Stopp side by side, each with a × that clears it; a one-line note. **Flera dagar** works as before.
+- The times follow the chosen date until you change them.
+
 ## [1.13.0] — 2026-12-30
 
 `test` and `main` are joined: `main` gets everything up to 1.12.0, and the saved trips and recurring expenses that until now existed only on `main` (released there as 1.3.0) are kept.
@@ -512,7 +520,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/jensenjr/min-tid/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/jensenjr/min-tid/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/jensenjr/min-tid/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/jensenjr/min-tid/compare/v1.10.2...v1.11.0
