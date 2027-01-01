@@ -13,6 +13,12 @@ All notable changes to **min-tid** are recorded here. Format loosely follows [Ke
 
 _Nothing yet._
 
+## [1.14.1] — 2026-12-30
+
+### Fixed
+
+- **Ange tid** is no longer greyed out while punched in. It opens the running session with its start filled in and the end empty; this also applies to editing a running session from the list.
+
 ## [1.14.0] — 2026-12-30
 
 ### Changed
@@ -520,7 +526,8 @@ First public beta. The app is feature-complete for time, absence and expense tra
 - **`nixpacks.toml`** overrides the default Caddy start command if Coolify falls back to Nixpacks instead of Dockerfile.
 - **Zero native deps** on the server — `better-sqlite3` was replaced with a plain JSON file store.
 
-[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/jensenjr/min-tid/compare/v1.14.1...HEAD
+[1.14.1]: https://github.com/jensenjr/min-tid/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/jensenjr/min-tid/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/jensenjr/min-tid/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/jensenjr/min-tid/compare/v1.11.0...v1.12.0
